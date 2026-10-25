@@ -7,7 +7,8 @@ import request from 'supertest'
 process.env.DEMO_TODAY = '2026-10-25'
 process.env.DEMO_MODE = 'true'
 process.env.UPLOAD_DIR = path.join(os.tmpdir(), 'bayyinah-test-uploads')
-for (const k of ['RPC_URL', 'ANCHOR_PRIVATE_KEY', 'REGISTRY_ADDRESS']) delete process.env[k]
+// Selalu mode lokal: nilai kosong mencegah dotenv mengisi ulang dari server/.env
+for (const k of ['RPC_URL', 'ANCHOR_PRIVATE_KEY', 'REGISTRY_ADDRESS']) process.env[k] = ''
 
 const { createApp } = await import('../src/app.js')
 const { verifyProof } = await import('../src/merkle.js')
