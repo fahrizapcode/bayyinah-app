@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Claude Code local files
+.claude/
+
+# Foto asli berukuran besar; versi yang dipakai web ada di public/images/
+public/hero.jpg.png
+public/proof-*.jpg
+public/proof-*.jpg.jpg
+public/about.jpg
+public/cta-pattern.jpg
+
+# Smart contract
+contracts/cache/
+contracts/artifacts/
+contracts/typechain-types/
+contracts/coverage/
+contracts/coverage.json
+contracts/ignition/deployments/chain-31337/
+
+# Backend
+server/data/
+server/uploads/

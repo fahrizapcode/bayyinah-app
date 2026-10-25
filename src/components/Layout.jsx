@@ -1,0 +1,142 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import Icon from './Icon'
+import { Logo, LangToggle, Toasts } from './ui'
+import DemoGuide from './DemoGuide'
+import { useLang } from '../lib/i18n'
+import { useStore } from '../lib/store'
+
+export function Navbar({ dark }) {
+  const { tr } = useLang()
+  const [open, setOpen] = useState(false)
+  const loc = useLocation()
+  useEffect(() => setOpen(false), [loc.pathname])
+
+  return (
+    <header className={'nav' + (dark ? ' nav--dark' : '')}>
+      <div className="nav__in container">
+        <Link to="/" aria-label="Bayyinah"><Logo light={dark} /></Link>
+        <nav className={'nav__links' + (open ? ' is-open' : '')}>
+          <a href="/#cara-kerja">{tr('Cara kerja', 'How it works')}</a>
+          <NavLink to="/ppiu">{tr('Cek travel', 'Check an agency')}</NavLink>
+          <NavLink to="/cek">{tr('Status jamaah', 'Pilgrim status')}</NavLink>
+          <NavLink to="/mitra/daftar">{tr('Untuk PPIU', 'For agencies')}</NavLink>
+        </nav>
+        <div className="nav__right">
+          <LangToggle dark={dark} />
+          <Link to="/mitra/masuk" className="nav__login">{tr('Masuk', 'Sign in')}</Link>
+          <button className="iconbtn nav__burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
+            <Icon name={open ? 'x' : 'menu'} />
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+export function Footer() {
+  const { tr } = useLang()
+  return (
+    <footer className="footer">
+      <div className="container footer__grid">
+        <div className="footer__brand">
+          <Logo light />
+          <p>{tr('Lapisan verifikasi independen untuk pemesanan umrah. Gratis untuk jamaah dan keluarga.', 'An independent verification layer for umrah bookings. Free for pilgrims and their families.')}</p>
+          <p className="footer__ar" lang="ar">البيّنة</p>
+        </div>
+        <div>
+          <h4>{tr('Jamaah', 'Pilgrims')}</h4>
+          <Link to="/cek">{tr('Cek status saya', 'Check my status')}</Link>
+          <Link to="/ppiu">{tr('Cek lencana travel', 'Check an agency badge')}</Link>
+          <a href="/#cara-kerja">{tr('Cara kerja', 'How it works')}</a>
+        </div>
+        <div>
+          <h4>PPIU</h4>
+          <Link to="/mitra/daftar">{tr('Daftar sebagai mitra', 'Register your agency')}</Link>
+          <Link to="/mitra/masuk">{tr('Masuk dasbor', 'Sign in to dashboard')}</Link>
+          <Link to="/ppiu/al-hijrah">{tr('Contoh halaman lencana', 'Sample badge page')}</Link>
+        </div>
+        <div>
+          <h4>{tr('Tim', 'Team')}</h4>
+          <Link to="/verifikator">{tr('Konsol verifikator', 'Verifier console')}</Link>
+        </div>
+      </div>
+      <div className="container footer__base">
+        <span>© 2026 Bayyinah</span>
+        <span>{tr('Bukan bagian dari Kementerian Haji dan Umrah. Tidak memegang dana jamaah.', 'Not part of the Ministry of Hajj and Umrah. Never holds pilgrim funds.')}</span>
+      </div>
+    </footer>
+  )
+}
+
+// Kerangka halaman publik
+export function PublicLayout() {
+  const { toasts } = useStore()
+  const loc = useLocation()
+  useEffect(() => {
+    if (!loc.hash) window.scrollTo(0, 0)
+  }, [loc.pathname, loc.hash])
+  const darkNav = loc.pathname === '/'
+  return (
+    <>
+      <Navbar dark={darkNav} />
+      <main>
+        <Outlet />
+      </main>
+      <Footer />
+      <DemoGuide />
+      <Toasts items={toasts} />
+    </>
+  )
+}
+
+// Kerangka aplikasi (dasbor PPIU dan konsol verifikator)
+export function AppLayout({ role }) {
+  const { tr } = useLang()
+  const { toasts } = useStore()
+  const loc = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [loc.pathname])
+
+  const links =
+    role === 'ppiu'
+      ? [
+          { to: '/mitra', icon: 'grid', label: tr('Ringkasan', 'Overview'), end: true },
+          { to: '/mitra/grup/baru', icon: 'plus', label: tr('Buat grup', 'New group') },
+          { to: '/ppiu/al-hijrah', icon: 'shield', label: tr('Halaman lencana', 'Badge page') },
+        ]
+      : [{ to: '/verifikator', icon: 'layers', label: tr('Antrean bukti', 'Proof queue'), end: true }]
+
+  return (
+    <div className="app">
+      <aside className="app__side">
+        <Link to="/"><Logo light /></Link>
+        <div className="app__who">
+          <span className="app__avatar">{role === 'ppiu' ? 'AH' : 'V3'}</span>
+          <div>
+            <strong>{role === 'ppiu' ? 'Al-Hijrah Wisata' : 'Verifikator #03'}</strong>
+            <small>{role === 'ppiu' ? 'PPIU · Bandung' : tr('Tim verifikasi', 'Verification team')}</small>
+          </div>
+        </div>
+        <nav className="app__nav">
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.end}>
+              <Icon name={l.icon} size={18} />
+              {l.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="app__foot">
+          <LangToggle dark />
+          <Link to="/" className="app__out"><Icon name="logout" size={18} />{tr('Keluar', 'Sign out')}</Link>
+        </div>
+      </aside>
+      <div className="app__main">
+        <Outlet />
+      </div>
+      <DemoGuide />
+      <Toasts items={toasts} />
+    </div>
+  )
+}

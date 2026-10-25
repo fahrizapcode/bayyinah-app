@@ -1,0 +1,363 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import Icon, { PROOF_ICON } from '../components/Icon'
+import { BadgeChip, FakeQR, Modal, PillButton, Progress, StatusPill } from '../components/ui'
+import { useLang } from '../lib/i18n'
+import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
+import { PROOF_LABEL, PROOF_TYPES, TODAY } from '../lib/data'
+
+const ME = 'al-hijrah'
+
+function groupStats(g, members) {
+  let verified = 0, checking = 0, late = 0, soon = 0
+  members.forEach((m) =>
+    PROOF_TYPES.forEach((t) => {
+      const s = effectiveStatus(m.proofs[t], g, t)
+      if (s === 'verified') verified++
+      if (s === 'checking') checking++
+      if (s === 'late') late++
+      if ((s === 'waiting' || s === 'rejected') && daysBetween(TODAY, deadlineOf(g, t)) <= 14) soon++
+    })
+  )
+  return { verified, checking, late, soon, total: members.length * 4 }
+}
+
+/* ---------- Dasbor ---------- */
+export function PpiuDashboard() {
+  const { tr, pick, fmtDate } = useLang()
+  const { ppiuById, groupsOf, pilgrimsOf } = useStore()
+  const me = ppiuById(ME)
+  const gs = groupsOf(ME)
+  const active = gs.filter((g) => !g.completed)
+  const all = active.map((g) => ({ g, members: pilgrimsOf(g.id), s: groupStats(g, pilgrimsOf(g.id)) }))
+  const sum = all.reduce((a, x) => ({ verified: a.verified + x.s.verified, checking: a.checking + x.s.checking, late: a.late + x.s.late, soon: a.soon + x.s.soon, total: a.total + x.s.total, people: a.people + x.members.length }), { verified: 0, checking: 0, late: 0, soon: 0, total: 0, people: 0 })
+
+  return (
+    <div className="appage">
+      <header className="appage__head">
+        <div>
+          <h1>{tr('Ringkasan', 'Overview')}</h1>
+          <p className="muted">{fmtDate(TODAY, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        </div>
+        <PillButton to="/mitra/grup/baru" icon="plus">{tr('Buat grup', 'New group')}</PillButton>
+      </header>
+
+      <section className="badgepanel">
+        <div className="badgepanel__info">
+          <small>{tr('Status lencana Anda', 'Your badge status')}</small>
+          <div className="badgepanel__row"><BadgeChip badge={me.badge} /><span className="muted">{tr('dihitung otomatis', 'computed automatically')} · {fmtDate(me.checkedAt)}</span></div>
+          <p>{sum.late === 0
+            ? tr('Semua grup aktif memenuhi batas waktu bukti. Pertahankan dengan mengunggah visa sebelum H-10.', 'Every active group meets its proof deadlines. Keep it that way by uploading visas before D-10.')
+            : tr('Ada bukti yang terlambat. Lencana berubah menjadi "Perlu perhatian" sampai bukti diunggah.', 'Some proof is overdue. The badge shows "Needs attention" until it is uploaded.')}</p>
+          <div className="badgepanel__actions">
+            <Link to={'/ppiu/' + ME} className="btn btn--outline"><Icon name="link" size={16} />{tr('Lihat halaman publik', 'View public page')}</Link>
+          </div>
+        </div>
+        <div className="badgepanel__qr">
+          <FakeQR seed={ME} size={96} />
+          <small>{tr('Pasang di brosur', 'Put on brochures')}</small>
+        </div>
+      </section>
+
+      <div className="kpis">
+        <div><span>{tr('Jamaah aktif', 'Active pilgrims')}</span><b>{sum.people}</b><small>{active.length} {tr('grup', 'groups')}</small></div>
+        <div><span>{tr('Bukti terverifikasi', 'Proofs verified')}</span><b>{Math.round((sum.verified / sum.total) * 100)}%</b><small>{sum.verified} / {sum.total}</small></div>
+        <div><span>{tr('Sedang dicek', 'Being checked')}</span><b>{sum.checking}</b><small>{tr('hasil ≤ 48 jam', 'result ≤ 48 hrs')}</small></div>
+        <div className={sum.late ? 'kpi--bad' : sum.soon ? 'kpi--warn' : ''}><span>{tr('Terlambat / mendekati batas', 'Overdue / due soon')}</span><b>{sum.late} / {sum.soon}</b><small>{tr('batas 14 hari ke depan', 'due in next 14 days')}</small></div>
+      </div>
+
+      <section className="panel">
+        <div className="panel__head">
+          <h2>{tr('Grup keberangkatan', 'Departure groups')}</h2>
+        </div>
+        <div className="tablewrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{tr('Grup', 'Group')}</th>
+                <th>{tr('Berangkat', 'Departs')}</th>
+                <th>{tr('Jamaah', 'Pilgrims')}</th>
+                <th>{tr('Kelengkapan bukti', 'Proof completeness')}</th>
+                <th>{tr('Perlu tindakan', 'Needs action')}</th>
+                <th aria-label="aksi" />
+              </tr>
+            </thead>
+            <tbody>
+              {gs.map((g) => {
+                const members = pilgrimsOf(g.id)
+                const s = groupStats(g, members)
+                return (
+                  <tr key={g.id}>
+                    <td><Link to={'/mitra/grup/' + g.id} className="strong">{pick(g.name)}</Link><small className="muted block">{g.id} · {g.airline}</small></td>
+                    <td>{fmtDate(g.depart)}<small className="muted block">{g.completed ? tr('Selesai', 'Completed') : 'H-' + daysBetween(TODAY, g.depart)}</small></td>
+                    <td>{members.length}</td>
+                    <td className="cellprogress"><Progress value={s.verified} total={s.total} tone={s.late ? 'amber' : 'green'} /><small className="muted">{s.verified}/{s.total}</small></td>
+                    <td>
+                      {g.completed ? <span className="muted">—</span> : s.late ? <StatusPill status="late" /> : s.soon ? <span className="status status--waiting">{s.soon} {tr('mendekati batas', 'due soon')}</span> : <StatusPill status="verified" />}
+                    </td>
+                    <td><Link to={'/mitra/grup/' + g.id} className="iconbtn" aria-label={tr('Buka grup', 'Open group')}><Icon name="arrow" size={18} /></Link></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+/* ---------- Buat grup ---------- */
+export function GroupNew() {
+  const { tr } = useLang()
+  const { dispatch, toast } = useStore()
+  const navigate = useNavigate()
+  const [members, setMembers] = useState([{ name: 'Rina Marlina', phone: '081245560912' }, { name: 'Ujang Hidayat', phone: '085711023345' }])
+  const [form, setForm] = useState({ name: 'Umrah Februari', depart: '2027-02-16', ret: '2027-02-25', airline: 'Saudia', flight: 'SV 817 CGK–JED', makkah: 'Hotel Zamzam Ajyad', madinah: 'Hotel Nur Al Madinah', ticket: 60, hotel: 45 })
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+
+  const submit = (e) => {
+    e.preventDefault()
+    const id = 'G-' + form.depart.slice(2, 4) + form.depart.slice(5, 7)
+    dispatch({
+      type: 'createGroup',
+      group: {
+        id, ppiuId: ME, name: { id: form.name, en: form.name }, depart: form.depart, return: form.ret,
+        airline: form.airline, flight: form.flight, pnr: '—', hotelMakkah: form.makkah, hotelMadinah: form.madinah,
+        nights: { makkah: 5, madinah: 3 }, price: 33500000,
+        thresholds: { ticket: +form.ticket, makkah: +form.hotel, madinah: +form.hotel, visa: 10 },
+      },
+      members: members.filter((m) => m.name.trim()),
+    })
+    toast(tr('Grup dibuat', 'Group created'))
+    navigate('/mitra/grup/' + id)
+  }
+
+  return (
+    <div className="appage">
+      <Link to="/mitra" className="back"><Icon name="arrowLeft" size={16} />{tr('Ringkasan', 'Overview')}</Link>
+      <header className="appage__head"><h1>{tr('Buat grup keberangkatan', 'Create a departure group')}</h1></header>
+      <form className="formgrid" onSubmit={submit}>
+        <section className="panel">
+          <h2>{tr('Perjalanan', 'Trip')}</h2>
+          <label className="field"><span>{tr('Nama grup', 'Group name')}</span><input id="g-name" required value={form.name} onChange={set('name')} /></label>
+          <div className="row2">
+            <label className="field"><span>{tr('Tanggal berangkat', 'Departure date')}</span><input id="g-depart" type="date" required value={form.depart} onChange={set('depart')} /></label>
+            <label className="field"><span>{tr('Tanggal pulang', 'Return date')}</span><input id="g-return" type="date" required value={form.ret} onChange={set('ret')} /></label>
+          </div>
+          <div className="row2">
+            <label className="field"><span>{tr('Maskapai', 'Airline')}</span><input id="g-airline" required value={form.airline} onChange={set('airline')} /></label>
+            <label className="field"><span>{tr('Penerbangan', 'Flight')}</span><input id="g-flight" value={form.flight} onChange={set('flight')} /></label>
+          </div>
+          <div className="row2">
+            <label className="field"><span>{tr('Hotel Makkah', 'Makkah hotel')}</span><input id="g-makkah" required value={form.makkah} onChange={set('makkah')} /></label>
+            <label className="field"><span>{tr('Hotel Madinah', 'Madinah hotel')}</span><input id="g-madinah" required value={form.madinah} onChange={set('madinah')} /></label>
+          </div>
+        </section>
+
+        <section className="panel">
+          <h2>{tr('Batas waktu bukti', 'Proof deadlines')}</h2>
+          <p className="muted small">{tr('Hari sebelum keberangkatan. Lencana turun kalau bukti belum ada saat batas lewat.', 'Days before departure. The badge drops if proof is missing when a deadline passes.')}</p>
+          <div className="row3">
+            <label className="field"><span>{tr('Tiket', 'Ticket')} (H-)</span><input id="g-th-ticket" type="number" min="10" value={form.ticket} onChange={set('ticket')} /></label>
+            <label className="field"><span>{tr('Hotel', 'Hotels')} (H-)</span><input id="g-th-hotel" type="number" min="10" value={form.hotel} onChange={set('hotel')} /></label>
+            <label className="field"><span>Visa (H-)</span><input id="g-th-visa" value="10" disabled /></label>
+          </div>
+          <p className="muted small"><Icon name="alert" size={14} /> {tr('Batas visa mengikuti peringatan Kemenag H-10 dan tidak bisa diubah.', 'The visa deadline follows the ministry D-10 warning and cannot be changed.')}</p>
+
+          <h2 className="mt">{tr('Daftar jamaah', 'Pilgrim list')}</h2>
+          <p className="muted small">{tr('Nama sesuai paspor. Setiap jamaah menerima tautan status lewat WhatsApp.', 'Names as in passport. Each pilgrim gets a status link on WhatsApp.')}</p>
+          <div className="memberlist">
+            {members.map((m, i) => (
+              <div key={i} className="memberrow">
+                <input id={'m-name-' + i} aria-label={tr('Nama', 'Name')} placeholder={tr('Nama sesuai paspor', 'Name as in passport')} value={m.name} onChange={(e) => setMembers(members.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                <input id={'m-phone-' + i} aria-label="WhatsApp" placeholder="08xx" inputMode="tel" value={m.phone} onChange={(e) => setMembers(members.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)))} />
+                <button type="button" className="iconbtn" aria-label={tr('Hapus', 'Remove')} onClick={() => setMembers(members.filter((_, j) => j !== i))}><Icon name="x" size={16} /></button>
+              </div>
+            ))}
+          </div>
+          <div className="btnrow">
+            <button type="button" className="btn btn--outline" onClick={() => setMembers([...members, { name: '', phone: '' }])}><Icon name="plus" size={16} />{tr('Tambah jamaah', 'Add pilgrim')}</button>
+            <button type="button" className="btn btn--ghost" onClick={() => toast(tr('Di versi asli: impor dari Excel/CSV', 'In the real product: import from Excel/CSV'))}><Icon name="upload" size={16} />{tr('Impor Excel', 'Import Excel')}</button>
+          </div>
+        </section>
+
+        <div className="formgrid__submit">
+          <PillButton type="submit">{tr('Simpan grup', 'Save group')}</PillButton>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+/* ---------- Detail grup ---------- */
+export function GroupDetail() {
+  const { id } = useParams()
+  const { tr, pick, fmtDate } = useLang()
+  const { groupById, pilgrimsOf, dispatch, toast } = useStore()
+  const g = groupById(id)
+  const [upload, setUpload] = useState(null) // { pilgrimIds, type }
+  const [share, setShare] = useState(null)
+
+  if (!g) return <div className="appage"><p>{tr('Grup tidak ditemukan.', 'Group not found.')}</p><Link to="/mitra">{tr('Kembali', 'Back')}</Link></div>
+  const members = pilgrimsOf(g.id)
+  const s = groupStats(g, members)
+
+  return (
+    <div className="appage">
+      <Link to="/mitra" className="back"><Icon name="arrowLeft" size={16} />{tr('Ringkasan', 'Overview')}</Link>
+      <header className="appage__head">
+        <div>
+          <h1>{pick(g.name)}</h1>
+          <p className="muted">{g.id} · {fmtDate(g.depart)} – {fmtDate(g.return)} · {g.airline} {g.flight}</p>
+        </div>
+        <PillButton onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: 'ticket' })} icon="upload">{tr('Unggah bukti grup', 'Upload group proof')}</PillButton>
+      </header>
+
+      <div className="deadlines">
+        {PROOF_TYPES.map((t) => {
+          const dl = deadlineOf(g, t)
+          const d = daysBetween(TODAY, dl)
+          const done = members.filter((m) => m.proofs[t].status === 'verified').length
+          return (
+            <div key={t} className={'deadline' + (d < 0 && done < members.length && !g.completed ? ' deadline--past' : '')}>
+              <Icon name={PROOF_ICON[t]} size={20} />
+              <div>
+                <b>{pick(PROOF_LABEL[t])}</b>
+                <small>H-{g.thresholds[t]} · {fmtDate(dl)}</small>
+                <small>{done}/{members.length} {tr('terverifikasi', 'verified')}</small>
+              </div>
+              <button className="iconbtn" aria-label={tr('Unggah', 'Upload')} onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: t })}><Icon name="upload" size={16} /></button>
+            </div>
+          )
+        })}
+      </div>
+
+      <section className="panel">
+        <div className="panel__head">
+          <h2>{tr('Jamaah', 'Pilgrims')} <span className="muted">({members.length})</span></h2>
+          <span className="muted small">{s.verified}/{s.total} {tr('bukti terverifikasi', 'proofs verified')}</span>
+        </div>
+        {members.length === 0 && <p className="muted">{tr('Belum ada jamaah di grup ini.', 'No pilgrims in this group yet.')}</p>}
+        <div className="tablewrap">
+          <table className="table table--proofs">
+            <thead>
+              <tr>
+                <th>{tr('Nama sesuai paspor', 'Name as in passport')}</th>
+                {PROOF_TYPES.map((t) => <th key={t}>{pick(PROOF_LABEL[t])}</th>)}
+                <th aria-label="aksi" />
+              </tr>
+            </thead>
+            <tbody>
+              {members.map((m) => (
+                <tr key={m.id}>
+                  <td><b>{m.passportName}</b><small className="muted block">{m.token}</small></td>
+                  {PROOF_TYPES.map((t) => {
+                    const st = effectiveStatus(m.proofs[t], g, t)
+                    return (
+                      <td key={t}>
+                        <button className="cellbtn" onClick={() => setUpload({ pilgrimIds: [m.id], type: t })} title={tr('Unggah atau perbarui', 'Upload or update')}>
+                          <StatusPill status={st} />
+                        </button>
+                      </td>
+                    )
+                  })}
+                  <td className="nowrap">
+                    <button className="iconbtn" onClick={() => setShare(m)} aria-label={tr('Kirim tautan WhatsApp', 'Send WhatsApp link')}><Icon name="whatsapp" size={18} /></button>
+                    <Link className="iconbtn" to={'/s/' + m.token + '/status'} aria-label={tr('Lihat sebagai jamaah', 'View as pilgrim')}><Icon name="arrow" size={18} /></Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {upload && (
+        <UploadModal group={g} members={members} init={upload} onClose={() => setUpload(null)}
+          onSubmit={(ids, type, ref) => {
+            dispatch({ type: 'upload', pilgrimIds: ids, proofType: type, ref })
+            toast(tr(`${ids.length} bukti masuk antrean verifikasi`, `${ids.length} proof(s) added to the verification queue`))
+            setUpload(null)
+          }} />
+      )}
+
+      {share && (
+        <Modal title={tr('Kirim tautan status', 'Send status link')} onClose={() => setShare(null)}>
+          <div className="wapreview">
+            <small>{tr('Ke', 'To')} {share.phone}</small>
+            <p>{tr(
+              `Assalamu'alaikum ${share.name}. Status tiket, hotel, dan visa umrah Anda bisa dicek di bayyinah.id/s/${share.token}. Kode masuk dikirim terpisah.`,
+              `Assalamu'alaikum ${share.name}. You can check your umrah ticket, hotel, and visa status at bayyinah.id/s/${share.token}. A sign-in code is sent separately.`
+            )}</p>
+          </div>
+          <PillButton className="pill--block" icon="whatsapp" onClick={() => { setShare(null); toast(tr('Tautan terkirim lewat WhatsApp', 'Link sent on WhatsApp')) }}>{tr('Kirim lewat WhatsApp', 'Send on WhatsApp')}</PillButton>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+function UploadModal({ group, members, init, onClose, onSubmit }) {
+  const { tr, pick } = useLang()
+  const [type, setType] = useState(init.type)
+  const [ids, setIds] = useState(init.pilgrimIds)
+  const [code, setCode] = useState(group.pnr !== '—' ? group.pnr : '')
+  const [file, setFile] = useState('')
+  const [visa, setVisa] = useState('')
+
+  const ref = () => {
+    if (type === 'ticket') return `${code} · ${group.flight}`
+    if (type === 'visa') return visa
+    const hotel = type === 'makkah' ? group.hotelMakkah : group.hotelMadinah
+    const n = group.nights[type]
+    return { id: `${hotel} · ${n} malam`, en: `${hotel} · ${n} nights` }
+  }
+
+  return (
+    <Modal title={tr('Unggah bukti', 'Upload proof')} onClose={onClose} wide>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); onSubmit(ids, type, ref()) }}>
+        <div className="segmented" role="radiogroup" aria-label={tr('Jenis bukti', 'Proof type')}>
+          {PROOF_TYPES.map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={type === t} className={type === t ? 'is-on' : ''} onClick={() => setType(t)}>
+              <Icon name={PROOF_ICON[t]} size={16} />{pick(PROOF_LABEL[t])}
+            </button>
+          ))}
+        </div>
+
+        {type === 'ticket' && (
+          <div className="row2">
+            <label className="field"><span>{tr('Kode booking (PNR)', 'Booking code (PNR)')}</span><input id="up-pnr" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="K7Q2MX" /></label>
+            <label className="field"><span>{tr('Penerbangan', 'Flight')}</span><input id="up-flight" value={group.flight} disabled /></label>
+          </div>
+        )}
+        {(type === 'makkah' || type === 'madinah') && (
+          <label className="drop">
+            <input id="up-file" type="file" accept=".pdf,image/*" onChange={(e) => setFile(e.target.files[0]?.name || '')} />
+            <Icon name="qr" size={28} />
+            <b>{file || tr('Pilih kontrak hotel dari Nusuk Masar', 'Choose the hotel contract from Nusuk Masar')}</b>
+            <small>{tr('PDF atau foto dengan QR terlihat jelas. Kami memindai QR dan mencocokkan nama hotel, tanggal, dan jumlah kamar.', 'PDF or photo with a clearly visible QR. We scan it and match hotel name, dates, and room count.')}</small>
+          </label>
+        )}
+        {type === 'visa' && (
+          <label className="field"><span>{tr('Nomor visa', 'Visa number')}</span><input id="up-visa" required value={visa} onChange={(e) => setVisa(e.target.value)} placeholder="6xxxxxxxxx" /></label>
+        )}
+
+        <fieldset className="pickpeople">
+          <legend>{tr('Berlaku untuk jamaah', 'Applies to pilgrims')} ({ids.length})</legend>
+          <div className="pickpeople__list">
+            {members.map((m) => (
+              <label key={m.id} className="check">
+                <input id={'pick-' + m.id} type="checkbox" checked={ids.includes(m.id)} onChange={(e) => setIds(e.target.checked ? [...ids, m.id] : ids.filter((x) => x !== m.id))} />
+                <span>{m.passportName}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <p className="muted small"><Icon name="lock" size={14} /> {tr('File disimpan terenkripsi di server Indonesia. Hanya sidik digitalnya yang dicatat on-chain.', 'Files are stored encrypted on servers in Indonesia. Only their fingerprint is recorded on-chain.')}</p>
+        <PillButton type="submit" icon="upload" disabled={ids.length === 0}>{tr('Kirim untuk dicek', 'Send for checking')}</PillButton>
+      </form>
+    </Modal>
+  )
+}
