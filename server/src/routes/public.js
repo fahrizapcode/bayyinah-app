@@ -1,0 +1,87 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { json } from '../db.js'
+import { buildTree } from '../merkle.js'
+import { chainInfo, explorerTx } from '../chain.js'
+import { getPpiu, groupFromRow, membersOf, ppiuFromRow } from '../domain.js'
+import { HttpError, registerPpiu } from '../services.js'
+import { finishLogin, requestOtp, startLogin, verifyOtp } from '../auth.js'
+import { body, h } from './util.js'
+
+export default function publicRoutes(db) {
+  const r = Router()
+
+  r.get('/health', h(async () => ({ ok: true, chain: await chainInfo() })))
+
+  /* --- Travel (publik) --- */
+  r.get('/ppius', h((req) => {
+    const rows = db.prepare("SELECT * FROM ppius WHERE status = 'active' ORDER BY name").all().map(ppiuFromRow)
+    const q = String(req.query.q || '').toLowerCase()
+    return rows.filter((p) => !q || `${p.name} ${p.license} ${p.city}`.toLowerCase().includes(q))
+  }))
+
+  r.get('/ppius/:id', h((req) => {
+    const ppiu = getPpiu(db, req.params.id)
+    if (!ppiu || ppiu.status !== 'active') throw new HttpError(404, 'Agency not found')
+    // Ringkasan grup tanpa data pribadi jamaah
+    const groups = db.prepare('SELECT * FROM groups WHERE ppiu_id = ? AND completed = 0 ORDER BY depart').all(ppiu.id).map(groupFromRow).map((g) => ({
+      ...g,
+      members: membersOf(db, g.id).map((m) => ({ proofs: Object.fromEntries(Object.entries(m.proofs).map(([t, p]) => [t, { status: p.status }])) })),
+    }))
+    const history = db.prepare(`SELECT be.*, b.tx_hash AS batch_tx, b.chain_id FROM badge_events be
+      LEFT JOIN records r ON r.hash = be.record_hash LEFT JOIN batches b ON b.id = r.batch_id
+      WHERE be.ppiu_id = ? ORDER BY be.at DESC, be.id DESC`).all(ppiu.id).map((e) => ({
+      at: e.at, badge: e.badge, note: json.parse(e.note_json), hash: e.record_hash,
+      txUrl: explorerTx(e.chain_id, e.tx_hash || e.batch_tx),
+    }))
+    return { ppiu, groups, history }
+  }))
+
+  r.post('/ppius/register', h((req, res) => {
+    const input = body(req, z.object({
+      name: z.string().min(3), license: z.string().regex(/^\d{8,14}$/, 'License number must be 8–14 digits'), city: z.string().min(2),
+      picName: z.string().min(2), email: z.string().email(), phone: z.string().min(9),
+    }))
+    res.status(201)
+    return registerPpiu(db, input)
+  }))
+
+  /* --- Cek keaslian catatan --- */
+  r.get('/records/:hash', h(async (req) => {
+    const rec = db.prepare('SELECT * FROM records WHERE hash = ?').get(req.params.hash)
+    if (!rec) throw new HttpError(404, 'Record not found')
+    const base = { hash: rec.hash, kind: rec.kind, createdAt: rec.created_at, payload: json.parse(rec.payload_json) }
+    if (!rec.batch_id) return { ...base, status: 'pending' }
+    const batch = db.prepare('SELECT * FROM batches WHERE id = ?').get(rec.batch_id)
+    const hashes = db.prepare('SELECT hash FROM records WHERE batch_id = ? ORDER BY leaf_index').all(rec.batch_id).map((x) => x.hash)
+    const proof = buildTree(hashes).proof(rec.leaf_index)
+    return {
+      ...base,
+      status: batch.status,
+      batch: { id: batch.id, root: batch.root, count: batch.record_count, chainId: batch.chain_id, chainBatchId: batch.chain_batch_id, txHash: batch.tx_hash, anchoredAt: batch.anchored_at },
+      leafIndex: rec.leaf_index,
+      proof,
+      txUrl: explorerTx(batch.chain_id, batch.tx_hash),
+      chain: await chainInfo(),
+    }
+  }))
+
+  /* --- Masuk PPIU / verifikator --- */
+  r.post('/auth/login', h((req) => {
+    const { email, password } = body(req, z.object({ email: z.string().email(), password: z.string().min(1) }))
+    return startLogin(db, email, password)
+  }))
+  r.post('/auth/2fa', h((req) => {
+    const { challenge, code } = body(req, z.object({ challenge: z.string(), code: z.string().min(6) }))
+    return finishLogin(db, challenge, code)
+  }))
+
+  /* --- Masuk jamaah --- */
+  r.post('/pilgrim/otp', h((req) => requestOtp(db, body(req, z.object({ code: z.string().min(3) })).code)))
+  r.post('/pilgrim/session', h((req) => {
+    const { code, otp } = body(req, z.object({ code: z.string().min(3), otp: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') }))
+    return verifyOtp(db, code, otp)
+  }))
+
+  return r
+}

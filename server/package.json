@@ -1,0 +1,27 @@
+{
+  "name": "bayyinah-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "reset": "node --disable-warning=ExperimentalWarning src/reset.js",
+    "anchor": "node --disable-warning=ExperimentalWarning src/anchor-now.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "2.4.3",
+    "dotenv": "16.4.5",
+    "ethers": "6.13.5",
+    "express": "4.21.2",
+    "jsonwebtoken": "9.0.2",
+    "multer": "2.0.2",
+    "otplib": "12.0.1",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "supertest": "7.0.0"
+  }
+}

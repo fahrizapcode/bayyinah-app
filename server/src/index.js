@@ -1,0 +1,17 @@
+import { createApp } from './app.js'
+import { config } from './config.js'
+import { anchorPending } from './anchor.js'
+import { chainInfo } from './chain.js'
+
+const { app, db } = createApp()
+
+app.listen(config.port, async () => {
+  const chain = await chainInfo().catch((err) => ({ mode: `error: ${err.message}` }))
+  console.info(`Bayyinah API on http://localhost:${config.port}`)
+  console.info(`Chain: ${chain.mode === 'onchain' ? `${chain.network} (chainId ${chain.chainId}, registry ${chain.registry})` : chain.mode}`)
+  if (config.demoMode) console.info('Demo mode: OTP and 2FA codes are returned in API responses')
+
+  // Tulis catatan tertunda saat start, lalu berkala (default tiap 60 menit)
+  await anchorPending(db).catch((err) => console.error('[anchor]', err))
+  setInterval(() => anchorPending(db).catch((err) => console.error('[anchor]', err)), config.anchorIntervalMinutes * 60_000)
+})

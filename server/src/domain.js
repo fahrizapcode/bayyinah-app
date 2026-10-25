@@ -1,0 +1,115 @@
+import { keccak256, toUtf8Bytes } from 'ethers'
+import { json } from './db.js'
+import { today, nowStamp } from './config.js'
+import { createRecord } from './records.js'
+import { PROOF_TYPES } from '../../src/lib/data.js'
+
+export { PROOF_TYPES }
+
+const DAY = 86400000
+export const daysBetween = (fromIso, toIso) => Math.round((new Date(toIso.slice(0, 10)) - new Date(fromIso.slice(0, 10))) / DAY)
+export function addDays(iso, n) {
+  const d = new Date(iso.slice(0, 10))
+  d.setDate(d.getDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+export const deadlineOf = (group, type) => addDays(group.depart, -group.thresholds[type])
+
+// Bukti yang belum ada atau ditolak setelah batas waktunya lewat dianggap "Terlambat"
+export function effectiveStatus(proof, group, type) {
+  if ((proof.status === 'waiting' || proof.status === 'rejected') && !group.completed) {
+    if (daysBetween(today(), deadlineOf(group, type)) < 0) return 'late'
+  }
+  return proof.status
+}
+
+export const BADGE_CODE = { new: 1, verified: 2, attention: 3, revoked: 4 }
+export const ppiuChainId = (license) => keccak256(toUtf8Bytes(license))
+
+/* ---------- Pembacaan & bentuk data untuk API ---------- */
+
+export function groupFromRow(r) {
+  return {
+    id: r.id, ppiuId: r.ppiu_id, name: json.parse(r.name_json),
+    depart: r.depart, return: r.return_date, airline: r.airline, flight: r.flight, pnr: r.pnr,
+    hotelMakkah: r.hotel_makkah, hotelMadinah: r.hotel_madinah,
+    nights: json.parse(r.nights_json), price: r.price, completed: !!r.completed,
+    thresholds: json.parse(r.thresholds_json),
+  }
+}
+
+export function ppiuFromRow(r) {
+  return {
+    id: r.id, name: r.name, city: r.city, license: r.license, since: r.since, badge: r.badge,
+    checkedAt: r.checked_at, groupsDone: r.groups_done, pilgrimsVerified: r.pilgrims_verified, status: r.status,
+  }
+}
+
+export const maskPhone = (p) => (p.length > 8 ? p.slice(0, 4) + '****' + p.slice(-4) : p)
+
+export function pilgrimFromRow(db, r, { fullPhone = false } = {}) {
+  const proofs = {}
+  for (const p of db.prepare('SELECT * FROM proofs WHERE pilgrim_id = ?').all(r.id)) {
+    proofs[p.type] = {
+      status: p.status, ref: json.parse(p.ref_json), uploadedAt: p.uploaded_at, checkedAt: p.checked_at,
+      verifier: p.verifier, hash: p.record_hash, reason: json.parse(p.reason_json), fileName: p.file_name,
+    }
+  }
+  const events = db.prepare('SELECT * FROM events WHERE pilgrim_id = ? ORDER BY at, id').all(r.id).map((e) => ({
+    at: e.at, type: e.type, status: e.status, by: e.by_label, reason: json.parse(e.reason_json), hash: e.record_hash,
+  }))
+  const family = db.prepare('SELECT * FROM family WHERE pilgrim_id = ? ORDER BY id').all(r.id).map((f) => ({
+    name: f.name, relation: json.parse(f.relation_json), phone: maskPhone(f.phone),
+  }))
+  return {
+    id: r.id, token: r.token, name: r.name, passportName: r.passport_name,
+    phone: fullPhone ? r.phone : maskPhone(r.phone), groupId: r.group_id, paid: r.paid, family, proofs, events,
+  }
+}
+
+export const getGroup = (db, id) => {
+  const r = db.prepare('SELECT * FROM groups WHERE id = ?').get(id)
+  return r ? groupFromRow(r) : null
+}
+export const getPpiu = (db, id) => {
+  const r = db.prepare('SELECT * FROM ppius WHERE id = ?').get(id)
+  return r ? ppiuFromRow(r) : null
+}
+export const membersOf = (db, groupId, opts) =>
+  db.prepare('SELECT * FROM pilgrims WHERE group_id = ? ORDER BY rowid').all(groupId).map((r) => pilgrimFromRow(db, r, opts))
+
+/* ---------- Lencana PPIU ---------- */
+
+const BADGE_NOTE = {
+  verified: { id: 'Semua grup aktif memenuhi batas waktu bukti', en: 'Every active group meets its proof deadlines' },
+  attention: { id: 'Ada bukti yang melewati batas waktu', en: 'Some proof is past its deadline' },
+  new: { id: 'Belum ada grup yang selesai berangkat', en: 'No group has completed a trip yet' },
+}
+
+// Menghitung ulang lencana dari aturan publik. Lencana "Dicabut" hanya berubah lewat keputusan manual.
+export function recomputeBadge(db, ppiuId) {
+  const ppiu = getPpiu(db, ppiuId)
+  if (!ppiu || ppiu.badge === 'revoked' || ppiu.status !== 'active') return ppiu?.badge
+  const groups = db.prepare('SELECT * FROM groups WHERE ppiu_id = ? AND completed = 0').all(ppiuId).map(groupFromRow)
+  if (groups.length === 0) return ppiu.badge
+
+  let late = false
+  for (const g of groups) {
+    for (const m of membersOf(db, g.id)) {
+      if (PROOF_TYPES.some((t) => effectiveStatus(m.proofs[t], g, t) === 'late')) late = true
+    }
+  }
+  const next = late ? 'attention' : ppiu.groupsDone > 0 ? 'verified' : 'new'
+  if (next !== ppiu.badge) setBadge(db, ppiuId, next, BADGE_NOTE[next])
+  else db.prepare('UPDATE ppius SET checked_at = ? WHERE id = ?').run(today(), ppiuId)
+  return next
+}
+
+export function setBadge(db, ppiuId, badge, note, at = nowStamp()) {
+  const ppiu = getPpiu(db, ppiuId)
+  const hash = createRecord(db, 'badge', { ppiu: ppiuChainId(ppiu.license), badge, note: note.en }, at)
+  db.prepare('UPDATE ppius SET badge = ?, checked_at = ? WHERE id = ?').run(badge, at.slice(0, 10), ppiuId)
+  db.prepare('INSERT INTO badge_events (ppiu_id, at, badge, note_json, record_hash) VALUES (?, ?, ?, ?, ?)').run(ppiuId, at, badge, json.str(note), hash)
+  return hash
+}
