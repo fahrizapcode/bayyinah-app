@@ -136,6 +136,22 @@ export function LangToggle({ dark }) {
   )
 }
 
+// Tampilan saat data dimuat atau gagal dimuat
+export function LoadState({ res, children }) {
+  const { tr } = useLang()
+  if (res.loading && !res.data) return <div className="loadstate" aria-busy="true"><span className="spinner" />{tr('Memuat…', 'Loading…')}</div>
+  if (res.error) {
+    return (
+      <div className="loadstate loadstate--error" role="alert">
+        <Icon name="alert" size={20} />
+        <p>{res.error.message}</p>
+        <button className="btn btn--outline" onClick={res.reload}>{tr('Coba lagi', 'Try again')}</button>
+      </div>
+    )
+  }
+  return children
+}
+
 export function Disclaimer() {
   const { tr } = useLang()
   return (

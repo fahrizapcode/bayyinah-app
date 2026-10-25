@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
 import { PillButton, BadgeChip, Disclaimer } from '../components/ui'
 import { useLang } from '../lib/i18n'
-import { useStore } from '../lib/store'
+import { api, useResource } from '../lib/api'
 import { PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES } from '../lib/data'
 
 export default function Landing() {
   const { tr, pick } = useLang()
-  const { ppius } = useStore()
+  const ppius = useResource(() => api('/ppius'), []).data || []
   const navigate = useNavigate()
   const [tab, setTab] = useState('status')
   const [code, setCode] = useState('')

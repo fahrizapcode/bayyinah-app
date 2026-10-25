@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import { useLang } from '../lib/i18n'
-import { useStore } from '../lib/store'
+import { pilgrims } from '../lib/data'
 
-// Panel melayang untuk lompat ke setiap alur saat demo prototipe
+// Panel melayang untuk lompat ke setiap alur saat demo
 export default function DemoGuide() {
   const { tr } = useLang()
-  const { pilgrimByToken } = useStore()
   const [open, setOpen] = useState(false)
-  const siti = pilgrimByToken('siti')
-  const darman = pilgrimByToken('darman')
+  const siti = pilgrims.find((p) => p.id === 'siti')
+  const darman = pilgrims.find((p) => p.id === 'darman')
 
   const flows = [
     {
@@ -18,9 +17,8 @@ export default function DemoGuide() {
       steps: [
         { to: '/', label: tr('Halaman utama', 'Home page') },
         { to: '/cek', label: tr('Masukkan kode dari WhatsApp', 'Enter code from WhatsApp') },
-        { to: `/s/${siti.token}`, label: tr('Verifikasi OTP', 'OTP check') },
-        { to: `/s/${siti.token}/status`, label: tr('Status Ibu Siti (lancar)', "Ibu Siti's status (on track)") },
-        { to: `/s/${darman.token}/status`, label: tr('Status Pak Darman (terlambat)', "Pak Darman's status (overdue)") },
+        { to: `/s/${siti.token}`, label: tr('Masuk sebagai Ibu Siti (lancar)', 'Sign in as Ibu Siti (on track)') },
+        { to: `/s/${darman.token}`, label: tr('Masuk sebagai Pak Darman (terlambat)', 'Sign in as Pak Darman (overdue)') },
       ],
     },
     {
@@ -44,7 +42,10 @@ export default function DemoGuide() {
     },
     {
       title: tr('Verifikator', 'Verifier'),
-      steps: [{ to: '/verifikator', label: tr('Antrean & cek bukti', 'Queue & review proof') }],
+      steps: [
+        { to: '/verifikator/masuk', label: tr('Masuk + 2FA', 'Sign in + 2FA') },
+        { to: '/verifikator', label: tr('Antrean, cek bukti & batch on-chain', 'Queue, review & on-chain batches') },
+      ],
     },
   ]
 

@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { BadgeChip, FakeQR, Modal, PillButton, Progress, StatusPill } from '../components/ui'
+import { BadgeChip, FakeQR, LoadState, Modal, PillButton, Progress, StatusPill } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
+import { api, useResource } from '../lib/api'
 import { PROOF_LABEL, PROOF_TYPES, TODAY } from '../lib/data'
-
-const ME = 'al-hijrah'
 
 function groupStats(g, members) {
   let verified = 0, checking = 0, late = 0, soon = 0
@@ -24,16 +23,22 @@ function groupStats(g, members) {
 
 /* ---------- Dasbor ---------- */
 export function PpiuDashboard() {
-  const { tr, pick, fmtDate } = useLang()
-  const { ppiuById, groupsOf, pilgrimsOf } = useStore()
-  const me = ppiuById(ME)
-  const gs = groupsOf(ME)
-  const active = gs.filter((g) => !g.completed)
-  const all = active.map((g) => ({ g, members: pilgrimsOf(g.id), s: groupStats(g, pilgrimsOf(g.id)) }))
-  const sum = all.reduce((a, x) => ({ verified: a.verified + x.s.verified, checking: a.checking + x.s.checking, late: a.late + x.s.late, soon: a.soon + x.s.soon, total: a.total + x.s.total, people: a.people + x.members.length }), { verified: 0, checking: 0, late: 0, soon: 0, total: 0, people: 0 })
-
+  const res = useResource(() => api('/ppiu/overview', { auth: 'staff' }), [])
   return (
     <div className="appage">
+      <LoadState res={res}>{res.data && <DashboardBody {...res.data} />}</LoadState>
+    </div>
+  )
+}
+
+function DashboardBody({ ppiu: me, groups: gs }) {
+  const { tr, pick, fmtDate } = useLang()
+  const active = gs.filter((g) => !g.completed)
+  const all = active.map((g) => ({ g, s: groupStats(g, g.members) }))
+  const sum = all.reduce((a, x) => ({ verified: a.verified + x.s.verified, checking: a.checking + x.s.checking, late: a.late + x.s.late, soon: a.soon + x.s.soon, total: a.total + x.s.total, people: a.people + x.g.members.length }), { verified: 0, checking: 0, late: 0, soon: 0, total: 0, people: 0 })
+
+  return (
+    <>
       <header className="appage__head">
         <div>
           <h1>{tr('Ringkasan', 'Overview')}</h1>
@@ -50,18 +55,18 @@ export function PpiuDashboard() {
             ? tr('Semua grup aktif memenuhi batas waktu bukti. Pertahankan dengan mengunggah visa sebelum H-10.', 'Every active group meets its proof deadlines. Keep it that way by uploading visas before D-10.')
             : tr('Ada bukti yang terlambat. Lencana berubah menjadi "Perlu perhatian" sampai bukti diunggah.', 'Some proof is overdue. The badge shows "Needs attention" until it is uploaded.')}</p>
           <div className="badgepanel__actions">
-            <Link to={'/ppiu/' + ME} className="btn btn--outline"><Icon name="link" size={16} />{tr('Lihat halaman publik', 'View public page')}</Link>
+            <Link to={'/ppiu/' + me.id} className="btn btn--outline"><Icon name="link" size={16} />{tr('Lihat halaman publik', 'View public page')}</Link>
           </div>
         </div>
         <div className="badgepanel__qr">
-          <FakeQR seed={ME} size={96} />
+          <FakeQR seed={me.id} size={96} />
           <small>{tr('Pasang di brosur', 'Put on brochures')}</small>
         </div>
       </section>
 
       <div className="kpis">
         <div><span>{tr('Jamaah aktif', 'Active pilgrims')}</span><b>{sum.people}</b><small>{active.length} {tr('grup', 'groups')}</small></div>
-        <div><span>{tr('Bukti terverifikasi', 'Proofs verified')}</span><b>{Math.round((sum.verified / sum.total) * 100)}%</b><small>{sum.verified} / {sum.total}</small></div>
+        <div><span>{tr('Bukti terverifikasi', 'Proofs verified')}</span><b>{sum.total ? Math.round((sum.verified / sum.total) * 100) : 0}%</b><small>{sum.verified} / {sum.total}</small></div>
         <div><span>{tr('Sedang dicek', 'Being checked')}</span><b>{sum.checking}</b><small>{tr('hasil ≤ 48 jam', 'result ≤ 48 hrs')}</small></div>
         <div className={sum.late ? 'kpi--bad' : sum.soon ? 'kpi--warn' : ''}><span>{tr('Terlambat / mendekati batas', 'Overdue / due soon')}</span><b>{sum.late} / {sum.soon}</b><small>{tr('batas 14 hari ke depan', 'due in next 14 days')}</small></div>
       </div>
@@ -84,13 +89,12 @@ export function PpiuDashboard() {
             </thead>
             <tbody>
               {gs.map((g) => {
-                const members = pilgrimsOf(g.id)
-                const s = groupStats(g, members)
+                const s = groupStats(g, g.members)
                 return (
                   <tr key={g.id}>
                     <td><Link to={'/mitra/grup/' + g.id} className="strong">{pick(g.name)}</Link><small className="muted block">{g.id} · {g.airline}</small></td>
                     <td>{fmtDate(g.depart)}<small className="muted block">{g.completed ? tr('Selesai', 'Completed') : 'H-' + daysBetween(TODAY, g.depart)}</small></td>
-                    <td>{members.length}</td>
+                    <td>{g.members.length}</td>
                     <td className="cellprogress"><Progress value={s.verified} total={s.total} tone={s.late ? 'amber' : 'green'} /><small className="muted">{s.verified}/{s.total}</small></td>
                     <td>
                       {g.completed ? <span className="muted">—</span> : s.late ? <StatusPill status="late" /> : s.soon ? <span className="status status--waiting">{s.soon} {tr('mendekati batas', 'due soon')}</span> : <StatusPill status="verified" />}
@@ -103,34 +107,42 @@ export function PpiuDashboard() {
           </table>
         </div>
       </section>
-    </div>
+    </>
   )
 }
 
 /* ---------- Buat grup ---------- */
 export function GroupNew() {
   const { tr } = useLang()
-  const { dispatch, toast } = useStore()
+  const { toast } = useStore()
   const navigate = useNavigate()
   const [members, setMembers] = useState([{ name: 'Rina Marlina', phone: '081245560912' }, { name: 'Ujang Hidayat', phone: '085711023345' }])
   const [form, setForm] = useState({ name: 'Umrah Februari', depart: '2027-02-16', ret: '2027-02-25', airline: 'Saudia', flight: 'SV 817 CGK–JED', makkah: 'Hotel Zamzam Ajyad', madinah: 'Hotel Nur Al Madinah', ticket: 60, hotel: 45 })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    const id = 'G-' + form.depart.slice(2, 4) + form.depart.slice(5, 7)
-    dispatch({
-      type: 'createGroup',
-      group: {
-        id, ppiuId: ME, name: { id: form.name, en: form.name }, depart: form.depart, return: form.ret,
-        airline: form.airline, flight: form.flight, pnr: '—', hotelMakkah: form.makkah, hotelMadinah: form.madinah,
-        nights: { makkah: 5, madinah: 3 }, price: 33500000,
-        thresholds: { ticket: +form.ticket, makkah: +form.hotel, madinah: +form.hotel, visa: 10 },
-      },
-      members: members.filter((m) => m.name.trim()),
-    })
-    toast(tr('Grup dibuat', 'Group created'))
-    navigate('/mitra/grup/' + id)
+    setBusy(true)
+    setError('')
+    try {
+      const group = await api('/ppiu/groups', {
+        method: 'POST', auth: 'staff',
+        body: {
+          name: form.name, depart: form.depart, return: form.ret, airline: form.airline, flight: form.flight,
+          hotelMakkah: form.makkah, hotelMadinah: form.madinah,
+          thresholds: { ticket: +form.ticket, hotel: +form.hotel },
+          members: members.filter((m) => m.name.trim()),
+        },
+      })
+      toast(tr('Grup dibuat', 'Group created'))
+      navigate('/mitra/grup/' + group.id)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -159,8 +171,8 @@ export function GroupNew() {
           <h2>{tr('Batas waktu bukti', 'Proof deadlines')}</h2>
           <p className="muted small">{tr('Hari sebelum keberangkatan. Lencana turun kalau bukti belum ada saat batas lewat.', 'Days before departure. The badge drops if proof is missing when a deadline passes.')}</p>
           <div className="row3">
-            <label className="field"><span>{tr('Tiket', 'Ticket')} (H-)</span><input id="g-th-ticket" type="number" min="10" value={form.ticket} onChange={set('ticket')} /></label>
-            <label className="field"><span>{tr('Hotel', 'Hotels')} (H-)</span><input id="g-th-hotel" type="number" min="10" value={form.hotel} onChange={set('hotel')} /></label>
+            <label className="field"><span>{tr('Tiket', 'Ticket')} (H-)</span><input id="g-th-ticket" type="number" min="10" max="180" value={form.ticket} onChange={set('ticket')} /></label>
+            <label className="field"><span>{tr('Hotel', 'Hotels')} (H-)</span><input id="g-th-hotel" type="number" min="10" max="180" value={form.hotel} onChange={set('hotel')} /></label>
             <label className="field"><span>Visa (H-)</span><input id="g-th-visa" value="10" disabled /></label>
           </div>
           <p className="muted small"><Icon name="alert" size={14} /> {tr('Batas visa mengikuti peringatan Kemenag H-10 dan tidak bisa diubah.', 'The visa deadline follows the ministry D-10 warning and cannot be changed.')}</p>
@@ -178,12 +190,13 @@ export function GroupNew() {
           </div>
           <div className="btnrow">
             <button type="button" className="btn btn--outline" onClick={() => setMembers([...members, { name: '', phone: '' }])}><Icon name="plus" size={16} />{tr('Tambah jamaah', 'Add pilgrim')}</button>
-            <button type="button" className="btn btn--ghost" onClick={() => toast(tr('Di versi asli: impor dari Excel/CSV', 'In the real product: import from Excel/CSV'))}><Icon name="upload" size={16} />{tr('Impor Excel', 'Import Excel')}</button>
+            <button type="button" className="btn btn--ghost" onClick={() => toast(tr('Impor Excel belum tersedia di versi ini', 'Excel import is not available in this version yet'))}><Icon name="upload" size={16} />{tr('Impor Excel', 'Import Excel')}</button>
           </div>
         </section>
 
         <div className="formgrid__submit">
-          <PillButton type="submit">{tr('Simpan grup', 'Save group')}</PillButton>
+          {error && <p className="formerror" role="alert">{error}</p>}
+          <PillButton type="submit" disabled={busy}>{tr('Simpan grup', 'Save group')}</PillButton>
         </div>
       </form>
     </div>
@@ -194,13 +207,15 @@ export function GroupNew() {
 export function GroupDetail() {
   const { id } = useParams()
   const { tr, pick, fmtDate } = useLang()
-  const { groupById, pilgrimsOf, dispatch, toast } = useStore()
-  const g = groupById(id)
+  const { toast } = useStore()
+  const res = useResource(() => api('/ppiu/groups/' + id, { auth: 'staff' }), [id])
   const [upload, setUpload] = useState(null) // { pilgrimIds, type }
   const [share, setShare] = useState(null)
 
-  if (!g) return <div className="appage"><p>{tr('Grup tidak ditemukan.', 'Group not found.')}</p><Link to="/mitra">{tr('Kembali', 'Back')}</Link></div>
-  const members = pilgrimsOf(g.id)
+  if (res.error?.status === 404) return <div className="appage"><p>{tr('Grup tidak ditemukan.', 'Group not found.')}</p><Link to="/mitra">{tr('Kembali', 'Back')}</Link></div>
+  if (!res.data) return <div className="appage"><LoadState res={res} /></div>
+
+  const { group: g, members } = res.data
   const s = groupStats(g, members)
 
   return (
@@ -211,7 +226,7 @@ export function GroupDetail() {
           <h1>{pick(g.name)}</h1>
           <p className="muted">{g.id} · {fmtDate(g.depart)} – {fmtDate(g.return)} · {g.airline} {g.flight}</p>
         </div>
-        <PillButton onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: 'ticket' })} icon="upload">{tr('Unggah bukti grup', 'Upload group proof')}</PillButton>
+        {!g.completed && <PillButton onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: 'ticket' })} icon="upload">{tr('Unggah bukti grup', 'Upload group proof')}</PillButton>}
       </header>
 
       <div className="deadlines">
@@ -227,7 +242,7 @@ export function GroupDetail() {
                 <small>H-{g.thresholds[t]} · {fmtDate(dl)}</small>
                 <small>{done}/{members.length} {tr('terverifikasi', 'verified')}</small>
               </div>
-              <button className="iconbtn" aria-label={tr('Unggah', 'Upload')} onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: t })}><Icon name="upload" size={16} /></button>
+              {!g.completed && <button className="iconbtn" aria-label={tr('Unggah', 'Upload')} onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: t })}><Icon name="upload" size={16} /></button>}
             </div>
           )
         })}
@@ -256,7 +271,7 @@ export function GroupDetail() {
                     const st = effectiveStatus(m.proofs[t], g, t)
                     return (
                       <td key={t}>
-                        <button className="cellbtn" onClick={() => setUpload({ pilgrimIds: [m.id], type: t })} title={tr('Unggah atau perbarui', 'Upload or update')}>
+                        <button className="cellbtn" disabled={g.completed} onClick={() => setUpload({ pilgrimIds: [m.id], type: t })} title={tr('Unggah atau perbarui', 'Upload or update')}>
                           <StatusPill status={st} />
                         </button>
                       </td>
@@ -264,7 +279,7 @@ export function GroupDetail() {
                   })}
                   <td className="nowrap">
                     <button className="iconbtn" onClick={() => setShare(m)} aria-label={tr('Kirim tautan WhatsApp', 'Send WhatsApp link')}><Icon name="whatsapp" size={18} /></button>
-                    <Link className="iconbtn" to={'/s/' + m.token + '/status'} aria-label={tr('Lihat sebagai jamaah', 'View as pilgrim')}><Icon name="arrow" size={18} /></Link>
+                    <Link className="iconbtn" to={'/mitra/jamaah/' + m.id} aria-label={tr('Lihat sebagai jamaah', 'View as pilgrim')}><Icon name="arrow" size={18} /></Link>
                   </td>
                 </tr>
               ))}
@@ -275,10 +290,10 @@ export function GroupDetail() {
 
       {upload && (
         <UploadModal group={g} members={members} init={upload} onClose={() => setUpload(null)}
-          onSubmit={(ids, type, ref) => {
-            dispatch({ type: 'upload', pilgrimIds: ids, proofType: type, ref })
-            toast(tr(`${ids.length} bukti masuk antrean verifikasi`, `${ids.length} proof(s) added to the verification queue`))
+          onDone={(n) => {
+            toast(tr(`${n} bukti masuk antrean verifikasi`, `${n} proof(s) added to the verification queue`))
             setUpload(null)
+            res.reload()
           }} />
       )}
 
@@ -291,35 +306,66 @@ export function GroupDetail() {
               `Assalamu'alaikum ${share.name}. You can check your umrah ticket, hotel, and visa status at bayyinah.id/s/${share.token}. A sign-in code is sent separately.`
             )}</p>
           </div>
-          <PillButton className="pill--block" icon="whatsapp" onClick={() => { setShare(null); toast(tr('Tautan terkirim lewat WhatsApp', 'Link sent on WhatsApp')) }}>{tr('Kirim lewat WhatsApp', 'Send on WhatsApp')}</PillButton>
+          <PillButton className="pill--block" icon="whatsapp" onClick={async () => {
+            try {
+              await api(`/ppiu/pilgrims/${share.id}/send-link`, { method: 'POST', auth: 'staff' })
+              toast(tr('Tautan terkirim lewat WhatsApp', 'Link sent on WhatsApp'))
+            } catch (err) {
+              toast(err.message)
+            }
+            setShare(null)
+          }}>{tr('Kirim lewat WhatsApp', 'Send on WhatsApp')}</PillButton>
         </Modal>
       )}
     </div>
   )
 }
 
-function UploadModal({ group, members, init, onClose, onSubmit }) {
+function UploadModal({ group, members, init, onClose, onDone }) {
   const { tr, pick } = useLang()
   const [type, setType] = useState(init.type)
   const [ids, setIds] = useState(init.pilgrimIds)
-  const [code, setCode] = useState(group.pnr !== '—' ? group.pnr : '')
-  const [file, setFile] = useState('')
+  const [code, setCode] = useState(group.pnr || '')
+  const [file, setFile] = useState(null)
   const [visa, setVisa] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const hotel = type === 'makkah' || type === 'madinah'
 
   const ref = () => {
     if (type === 'ticket') return `${code} · ${group.flight}`
     if (type === 'visa') return visa
-    const hotel = type === 'makkah' ? group.hotelMakkah : group.hotelMadinah
+    const name = type === 'makkah' ? group.hotelMakkah : group.hotelMadinah
     const n = group.nights[type]
-    return { id: `${hotel} · ${n} malam`, en: `${hotel} · ${n} nights` }
+    return { id: `${name} · ${n} malam`, en: `${name} · ${n} nights` }
+  }
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (hotel && !file) return setError(tr('Lampirkan kontrak hotel dari Nusuk Masar.', 'Attach the hotel contract from Nusuk Masar.'))
+    setBusy(true)
+    setError('')
+    const form = new FormData()
+    form.append('type', type)
+    form.append('pilgrimIds', JSON.stringify(ids))
+    const r = ref()
+    form.append('ref', typeof r === 'string' ? r : JSON.stringify(r))
+    if (file) form.append('file', file)
+    try {
+      const out = await api(`/ppiu/groups/${group.id}/proofs`, { method: 'POST', auth: 'staff', form })
+      onDone(out.updated)
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
   }
 
   return (
     <Modal title={tr('Unggah bukti', 'Upload proof')} onClose={onClose} wide>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); onSubmit(ids, type, ref()) }}>
+      <form className="stack" onSubmit={submit}>
         <div className="segmented" role="radiogroup" aria-label={tr('Jenis bukti', 'Proof type')}>
           {PROOF_TYPES.map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={type === t} className={type === t ? 'is-on' : ''} onClick={() => setType(t)}>
+            <button key={t} type="button" role="radio" aria-checked={type === t} className={type === t ? 'is-on' : ''} onClick={() => { setType(t); setError('') }}>
               <Icon name={PROOF_ICON[t]} size={16} />{pick(PROOF_LABEL[t])}
             </button>
           ))}
@@ -327,20 +373,20 @@ function UploadModal({ group, members, init, onClose, onSubmit }) {
 
         {type === 'ticket' && (
           <div className="row2">
-            <label className="field"><span>{tr('Kode booking (PNR)', 'Booking code (PNR)')}</span><input id="up-pnr" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="K7Q2MX" /></label>
+            <label className="field"><span>{tr('Kode booking (PNR)', 'Booking code (PNR)')}</span><input id="up-pnr" required minLength={5} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="K7Q2MX" /></label>
             <label className="field"><span>{tr('Penerbangan', 'Flight')}</span><input id="up-flight" value={group.flight} disabled /></label>
           </div>
         )}
-        {(type === 'makkah' || type === 'madinah') && (
+        {hotel && (
           <label className="drop">
-            <input id="up-file" type="file" accept=".pdf,image/*" onChange={(e) => setFile(e.target.files[0]?.name || '')} />
+            <input id="up-file" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files[0] || null); setError('') }} />
             <Icon name="qr" size={28} />
-            <b>{file || tr('Pilih kontrak hotel dari Nusuk Masar', 'Choose the hotel contract from Nusuk Masar')}</b>
-            <small>{tr('PDF atau foto dengan QR terlihat jelas. Kami memindai QR dan mencocokkan nama hotel, tanggal, dan jumlah kamar.', 'PDF or photo with a clearly visible QR. We scan it and match hotel name, dates, and room count.')}</small>
+            <b>{file ? file.name : tr('Pilih kontrak hotel dari Nusuk Masar', 'Choose the hotel contract from Nusuk Masar')}</b>
+            <small>{tr('PDF atau foto dengan QR terlihat jelas, maksimal 10 MB. Kami memindai QR dan mencocokkan nama hotel, tanggal, dan jumlah kamar.', 'PDF or photo with a clearly visible QR, up to 10 MB. We scan it and match hotel name, dates, and room count.')}</small>
           </label>
         )}
         {type === 'visa' && (
-          <label className="field"><span>{tr('Nomor visa', 'Visa number')}</span><input id="up-visa" required value={visa} onChange={(e) => setVisa(e.target.value)} placeholder="6xxxxxxxxx" /></label>
+          <label className="field"><span>{tr('Nomor visa', 'Visa number')}</span><input id="up-visa" required minLength={5} value={visa} onChange={(e) => setVisa(e.target.value)} placeholder="6xxxxxxxxx" /></label>
         )}
 
         <fieldset className="pickpeople">
@@ -355,8 +401,9 @@ function UploadModal({ group, members, init, onClose, onSubmit }) {
           </div>
         </fieldset>
 
-        <p className="muted small"><Icon name="lock" size={14} /> {tr('File disimpan terenkripsi di server Indonesia. Hanya sidik digitalnya yang dicatat on-chain.', 'Files are stored encrypted on servers in Indonesia. Only their fingerprint is recorded on-chain.')}</p>
-        <PillButton type="submit" icon="upload" disabled={ids.length === 0}>{tr('Kirim untuk dicek', 'Send for checking')}</PillButton>
+        <p className="muted small"><Icon name="lock" size={14} /> {tr('File disimpan di server. Hanya sidik digitalnya (SHA-256) yang ikut dicatat on-chain.', 'Files are stored on the server. Only their fingerprint (SHA-256) is recorded on-chain.')}</p>
+        {error && <p className="formerror" role="alert">{error}</p>}
+        <PillButton type="submit" icon="upload" disabled={ids.length === 0 || busy}>{busy ? tr('Mengunggah…', 'Uploading…') : tr('Kirim untuk dicek', 'Send for checking')}</PillButton>
       </form>
     </Modal>
   )

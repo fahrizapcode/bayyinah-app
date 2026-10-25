@@ -1,8 +1,8 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { json } from '../db.js'
-import { buildTree } from '../merkle.js'
-import { chainInfo, explorerTx } from '../chain.js'
+import { buildTree, verifyProof } from '../merkle.js'
+import { chainEnabled, chainInfo, explorerTx, verifyOnChain } from '../chain.js'
 import { getPpiu, groupFromRow, membersOf, ppiuFromRow } from '../domain.js'
 import { HttpError, registerPpiu } from '../services.js'
 import { finishLogin, requestOtp, startLogin, verifyOtp } from '../auth.js'
@@ -55,9 +55,14 @@ export default function publicRoutes(db) {
     const batch = db.prepare('SELECT * FROM batches WHERE id = ?').get(rec.batch_id)
     const hashes = db.prepare('SELECT hash FROM records WHERE batch_id = ? ORDER BY leaf_index').all(rec.batch_id).map((x) => x.hash)
     const proof = buildTree(hashes).proof(rec.leaf_index)
+    // Cocokkan bukti Merkle ke root batch, dan bila sudah di chain, langsung ke kontrak
+    let onChain = null
+    if (batch.status === 'anchored' && chainEnabled()) onChain = await verifyOnChain(batch.chain_batch_id, rec.hash, proof).catch(() => null)
     return {
       ...base,
       status: batch.status,
+      matchesRoot: verifyProof(batch.root, rec.hash, proof),
+      onChain,
       batch: { id: batch.id, root: batch.root, count: batch.record_count, chainId: batch.chain_id, chainBatchId: batch.chain_batch_id, txHash: batch.tx_hash, anchoredAt: batch.anchored_at },
       leafIndex: rec.leaf_index,
       proof,

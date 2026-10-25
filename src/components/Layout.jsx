@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 import { Logo, LangToggle, Toasts } from './ui'
 import DemoGuide from './DemoGuide'
@@ -58,7 +58,7 @@ export function Footer() {
         </div>
         <div>
           <h4>{tr('Tim', 'Team')}</h4>
-          <Link to="/verifikator">{tr('Konsol verifikator', 'Verifier console')}</Link>
+          <Link to="/verifikator/masuk">{tr('Konsol verifikator', 'Verifier console')}</Link>
         </div>
       </div>
       <div className="container footer__base">
@@ -90,33 +90,42 @@ export function PublicLayout() {
   )
 }
 
-// Kerangka aplikasi (dasbor PPIU dan konsol verifikator)
+// Kerangka aplikasi (dasbor PPIU dan konsol verifikator); wajib masuk dengan peran yang sesuai
 export function AppLayout({ role }) {
   const { tr } = useLang()
-  const { toasts } = useStore()
+  const { toasts, session, setSession } = useStore()
   const loc = useLocation()
+  const navigate = useNavigate()
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [loc.pathname])
+
+  const user = session.staff?.user
+  if (!user || user.role !== role) return <Navigate to={role === 'ppiu' ? '/mitra/masuk' : '/verifikator/masuk'} replace />
 
   const links =
     role === 'ppiu'
       ? [
           { to: '/mitra', icon: 'grid', label: tr('Ringkasan', 'Overview'), end: true },
           { to: '/mitra/grup/baru', icon: 'plus', label: tr('Buat grup', 'New group') },
-          { to: '/ppiu/al-hijrah', icon: 'shield', label: tr('Halaman lencana', 'Badge page') },
+          { to: '/ppiu/' + user.ppiuId, icon: 'shield', label: tr('Halaman lencana', 'Badge page') },
         ]
       : [{ to: '/verifikator', icon: 'layers', label: tr('Antrean bukti', 'Proof queue'), end: true }]
+
+  const signOut = () => {
+    setSession({ staff: null })
+    navigate('/')
+  }
 
   return (
     <div className="app">
       <aside className="app__side">
         <Link to="/"><Logo light /></Link>
         <div className="app__who">
-          <span className="app__avatar">{role === 'ppiu' ? 'AH' : 'V3'}</span>
+          <span className="app__avatar">{user.displayName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
           <div>
-            <strong>{role === 'ppiu' ? 'Al-Hijrah Wisata' : 'Verifikator #03'}</strong>
-            <small>{role === 'ppiu' ? 'PPIU · Bandung' : tr('Tim verifikasi', 'Verification team')}</small>
+            <strong>{user.displayName}</strong>
+            <small>{role === 'ppiu' ? 'PPIU' : tr('Tim verifikasi', 'Verification team')} · {user.email}</small>
           </div>
         </div>
         <nav className="app__nav">
@@ -129,7 +138,7 @@ export function AppLayout({ role }) {
         </nav>
         <div className="app__foot">
           <LangToggle dark />
-          <Link to="/" className="app__out"><Icon name="logout" size={18} />{tr('Keluar', 'Sign out')}</Link>
+          <button className="app__out" onClick={signOut}><Icon name="logout" size={18} />{tr('Keluar', 'Sign out')}</button>
         </div>
       </aside>
       <div className="app__main">

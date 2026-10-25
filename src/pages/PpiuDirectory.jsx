@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { BadgeChip, Disclaimer } from '../components/ui'
+import { BadgeChip, Disclaimer, LoadState } from '../components/ui'
 import { useLang } from '../lib/i18n'
-import { useStore } from '../lib/store'
+import { api, useResource } from '../lib/api'
 import { BADGE_LABEL, BADGE_RULE } from '../lib/data'
 
 export default function PpiuDirectory() {
   const { tr, pick, fmtDate } = useLang()
-  const { ppius } = useStore()
+  const res = useResource(() => api('/ppius'), [])
+  const ppius = res.data || []
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') || '')
   const [filter, setFilter] = useState('all')
@@ -41,6 +42,7 @@ export default function PpiuDirectory() {
 
         <div className="dirlayout">
           <div className="dirlist">
+            <LoadState res={res}>
             {list.length === 0 && (
               <div className="empty">
                 <Icon name="search" size={28} />
@@ -62,6 +64,7 @@ export default function PpiuDirectory() {
                 <Icon name="arrow" size={18} className="dirrow__go" />
               </Link>
             ))}
+            </LoadState>
           </div>
 
           <aside className="legend">
