@@ -55,7 +55,13 @@ Perintah ini mencetak kunci 2FA untuk aplikasi autentikator. Selama `DEMO_MODE=t
 
 Tanggal "hari ini", status grup selesai (tanggal pulang sudah lewat), jumlah grup selesai, dan jumlah jamaah terverifikasi semuanya dihitung dari tanggal asli dan isi database.
 
-Untuk mengosongkan database (semua data dan file unggahan terhapus). Hentikan `npm run dev` dulu:
+Untuk menghapus data (grup, jamaah, bukti, batch, riwayat lencana, file unggahan) tapi **tetap menyimpan akun** dan travel yang punya akun:
+
+```bash
+npm --prefix server run clear-data
+```
+
+Untuk mengosongkan database sepenuhnya, termasuk akun. Hentikan `npm run dev` dulu:
 
 ```bash
 npm --prefix server run reset
