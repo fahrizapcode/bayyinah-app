@@ -4,7 +4,7 @@ import crypto from 'node:crypto'
 import { Router } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import { config } from '../config.js'
+import { config, today } from '../config.js'
 import { requireRole } from '../auth.js'
 import { getGroup, getPpiu, groupFromRow, membersOf, recomputeBadge } from '../domain.js'
 import { createGroup, HttpError, sendStatusLink, uploadProof } from '../services.js'
@@ -36,7 +36,8 @@ export default function ppiuRoutes(db) {
 
   r.get('/overview', h((req) => {
     recomputeBadge(db, req.user.ppiuId)
-    const groups = db.prepare('SELECT * FROM groups WHERE ppiu_id = ? ORDER BY completed, depart').all(req.user.ppiuId).map(groupFromRow)
+    // Grup aktif dulu (urut keberangkatan), lalu grup yang sudah pulang
+    const groups = db.prepare('SELECT * FROM groups WHERE ppiu_id = ? ORDER BY return_date < ?, depart').all(req.user.ppiuId, today()).map(groupFromRow)
     return { ppiu: getPpiu(db, req.user.ppiuId), groups: groups.map((g) => ({ ...g, members: membersOf(db, g.id, { fullPhone: true }) })) }
   }))
 

@@ -33,23 +33,35 @@ Di `server/.env`, kosongkan `RPC_URL`, `ANCHOR_PRIVATE_KEY`, dan `REGISTRY_ADDRE
 npm run dev
 ```
 
-Buka http://localhost:5173. Perintah ini menjalankan API di port 4000 dan web di port 5173 sekaligus. Database SQLite dibuat otomatis di `server/data/` dan diisi data contoh.
+Buka http://localhost:5173. Perintah ini menjalankan API di port 4000 dan web di port 5173 sekaligus. Database SQLite dibuat otomatis di `server/data/` dan **mulai kosong**: tidak ada travel, jamaah, atau akun contoh. Semua data berasal dari input di aplikasi.
 
-**Akun contoh** (mode demo mengisi kode OTP dan 2FA secara otomatis):
+**Akun verifikator pertama** dibuat lewat terminal:
 
-| Peran | Masuk di | Akun |
+```bash
+npm --prefix server run add-verifier -- email@anda.id kata-sandi-anda "Nama Verifikator"
+```
+
+Perintah ini mencetak kunci 2FA untuk aplikasi autentikator. Selama `DEMO_MODE=true`, kode 2FA dan OTP juga terisi otomatis saat masuk.
+
+**Alur memakai aplikasi:**
+
+| Langkah | Siapa | Di mana |
 |---|---|---|
-| Jamaah | `/cek` | kode `BYN-D8A7` (Ibu Siti) atau `BYN-2D0F` (Pak Darman); lihat tombol kode contoh di halaman |
-| PPIU | `/mitra/masuk` | `admin@alhijrah-wisata.co.id` / `contoh-demo` |
-| Verifikator | `/verifikator/masuk` | `verifikator@bayyinah.id` / `contoh-demo` |
+| 1. Daftarkan travel, buat kata sandi, pindai QR 2FA | PPIU | `/mitra/daftar` |
+| 2. Cocokkan nomor izin, lalu **Setujui** di panel Pendaftaran travel | Verifikator | `/verifikator` |
+| 3. Masuk, buat grup dan daftar jamaah, unggah bukti | PPIU | `/mitra/masuk` |
+| 4. Cek bukti ke sumbernya, setujui atau tolak | Verifikator | `/verifikator` |
+| 5. Masuk dengan kode `BYN-…` dari halaman grup | Jamaah | `/cek` |
 
-Rahasia TOTP akun contoh ada di `server/src/seed.js`, kalau ingin memakai aplikasi autentikator sungguhan.
+Tanggal "hari ini", status grup selesai (tanggal pulang sudah lewat), jumlah grup selesai, dan jumlah jamaah terverifikasi semuanya dihitung dari tanggal asli dan isi database.
 
-Untuk mengembalikan data ke kondisi awal:
+Untuk mengosongkan database (semua data dan file unggahan terhapus). Hentikan `npm run dev` dulu:
 
 ```bash
 npm --prefix server run reset
 ```
+
+Data contoh fiktif masih ada, tapi hanya dipakai tes otomatis (`server/test/fixtures/`).
 
 ## 2. Menjalankan dengan blockchain lokal (Hardhat)
 
@@ -76,17 +88,21 @@ ANCHOR_PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f
 REGISTRY_ADDRESS=0x...
 ```
 
-Lalu reset database dan jalankan aplikasi:
+Lalu kosongkan database, buat akun verifikator, dan jalankan aplikasi:
 
 ```bash
 npm --prefix server run reset
 ```
 
 ```bash
+npm --prefix server run add-verifier -- email@anda.id kata-sandi-anda "Nama Verifikator"
+```
+
+```bash
 npm run dev
 ```
 
-Saat start, log API menampilkan `Chain: Hardhat (local)` dan batch pertama langsung ditulis ke kontrak. Di konsol verifikator ada panel **Batch on-chain** dengan tombol **Tulis batch sekarang**. Di halaman status jamaah, tombol **Cek keaslian** memverifikasi catatan langsung ke kontrak.
+Saat start, log API menampilkan `Chain: Hardhat (local)`. Catatan pertama (persetujuan travel) ikut batch berikutnya. Di konsol verifikator ada panel **Batch on-chain** dengan tombol **Tulis batch sekarang**. Di halaman status jamaah, tombol **Cek keaslian** memverifikasi catatan langsung ke kontrak.
 
 > Setiap kali node Hardhat di-restart, chain-nya kosong lagi. Deploy ulang kontrak, perbarui `REGISTRY_ADDRESS`, lalu reset database.
 
@@ -164,9 +180,8 @@ Menjalankan tes API backend (selalu mode lokal) dan tes smart contract.
 
 - **WhatsApp:** pesan (OTP, tautan status, notifikasi) disimpan di tabel `outbox` dan ditulis ke log server, belum dikirim sungguhan.
 - **Cek ke maskapai dan Nusuk:** kolom "Di sumber" di konsol verifikator masih terisi otomatis. Di pilot, verifikator mengeceknya manual sesuai PRD.
-- **QR lencana:** gambar QR masih tiruan.
 - **Impor Excel daftar jamaah** belum ada.
 - **Mode demo** (`DEMO_MODE=true`) mengirim kode OTP dan 2FA di respons API. Set `false` di produksi, beserta `JWT_SECRET` dan `PSEUDONYM_SALT` yang acak.
-- `DEMO_TODAY` mengunci tanggal "hari ini" supaya data contoh konsisten. Kosongkan untuk memakai tanggal asli.
+- **Pencocokan nomor izin PPIU** ke daftar resmi Kemenhaj dilakukan manual oleh verifikator sebelum menyetujui pendaftaran.
 
 > Catatan: PRD menyebut Stellar sebagai kandidat chain awal. Implementasi ini memakai Arbitrum. Desain batching Merkle-nya tidak terikat ke satu chain, jadi tetap bisa dipindah bila diperlukan.

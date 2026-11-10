@@ -11,8 +11,6 @@ CREATE TABLE IF NOT EXISTS ppius (
   since INTEGER,
   badge TEXT NOT NULL DEFAULT 'new',
   checked_at TEXT,
-  groups_done INTEGER NOT NULL DEFAULT 0,
-  pilgrims_verified INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'active',
   pic_name TEXT, email TEXT, phone TEXT,
   created_at TEXT NOT NULL
@@ -39,7 +37,6 @@ CREATE TABLE IF NOT EXISTS groups (
   hotel_madinah TEXT NOT NULL,
   nights_json TEXT NOT NULL,
   price INTEGER NOT NULL DEFAULT 0,
-  completed INTEGER NOT NULL DEFAULT 0,
   thresholds_json TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS pilgrims (

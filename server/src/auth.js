@@ -23,6 +23,11 @@ function verifyToken(token) {
 export function startLogin(db, email, password) {
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email.toLowerCase())
   if (!user || !bcrypt.compareSync(password, user.password_hash)) throw new HttpError(401, 'Email or password is incorrect')
+  if (user.role === 'ppiu') {
+    const ppiu = db.prepare('SELECT status FROM ppius WHERE id = ?').get(user.ppiu_id)
+    if (ppiu?.status === 'pending') throw new HttpError(403, 'Your registration is still being reviewed. You can sign in once it is approved.')
+    if (ppiu?.status !== 'active') throw new HttpError(403, 'This agency account is not active')
+  }
   const challenge = sign({ sub: user.id, purpose: '2fa' }, '5m')
   return { challenge, ...(config.demoMode ? { demoCode: authenticator.generate(user.totp_secret) } : {}) }
 }

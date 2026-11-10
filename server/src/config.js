@@ -13,7 +13,7 @@ export const config = {
   pseudonymSalt: env.PSEUDONYM_SALT || 'dev-only-salt-change-me',
   // Mode demo: OTP dan kode 2FA ikut dikirim di respons supaya bisa dicoba tanpa WhatsApp
   demoMode: env.DEMO_MODE !== 'false',
-  // Tanggal "hari ini" yang dipakai aturan batas waktu; kosong = tanggal asli
+  // Mengunci tanggal "hari ini" (hanya untuk tes); kosong = tanggal asli
   demoToday: env.DEMO_TODAY || '',
   anchorIntervalMinutes: Number(env.ANCHOR_INTERVAL_MINUTES || 60),
   chain: {
@@ -23,8 +23,13 @@ export const config = {
   },
 }
 
+// Tanggal lokal server (bukan UTC), supaya pagi hari di WIB tidak terbaca sebagai hari kemarin
+export function localDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export function today() {
-  return config.demoToday || new Date().toISOString().slice(0, 10)
+  return config.demoToday || localDate()
 }
 
 // Cap waktu "sekarang" pada tanggal hari ini (mengikuti DEMO_TODAY bila diisi)

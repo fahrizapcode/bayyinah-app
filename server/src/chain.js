@@ -6,6 +6,7 @@ const ABI = [
   'function setBadge(bytes32 ppiuId, uint8 newStatus, bytes32 reasonHash)',
   'function verifyRecord(uint256 batchId, bytes32 recordHash, bytes32[] proof) view returns (bool)',
   'function batchCount() view returns (uint256)',
+  'function batchIdByRoot(bytes32 root) view returns (uint256)',
   'event BatchAnchored(uint256 indexed batchId, bytes32 indexed root, uint32 recordCount, uint64 anchoredAt)',
 ]
 
@@ -48,6 +49,12 @@ export async function anchorRoot(root, count) {
   const receipt = await tx.wait()
   const log = receipt.logs.map((l) => { try { return c.contract.interface.parseLog(l) } catch { return null } }).find((l) => l?.name === 'BatchAnchored')
   return { chainId: c.chainId, txHash: receipt.hash, blockNumber: receipt.blockNumber, chainBatchId: log ? Number(log.args.batchId) : null }
+}
+
+// Nomor batch di kontrak untuk root ini (0 bila belum pernah ditulis)
+export async function findBatchByRoot(root) {
+  const c = await getClient()
+  return { chainId: c.chainId, chainBatchId: Number(await c.contract.batchIdByRoot(root)) }
 }
 
 export async function pushBadge(ppiuChainId, badgeCode, note) {

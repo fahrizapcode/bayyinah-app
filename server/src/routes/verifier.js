@@ -5,7 +5,7 @@ import { requireRole } from '../auth.js'
 import { anchorPending } from '../anchor.js'
 import { chainInfo, explorerTx } from '../chain.js'
 import { getGroup, getPpiu, pilgrimFromRow } from '../domain.js'
-import { reviewProof } from '../services.js'
+import { listRegistrations, reviewProof, reviewRegistration } from '../services.js'
 import { body, h } from './util.js'
 
 export default function verifierRoutes(db) {
@@ -34,6 +34,13 @@ export default function verifierRoutes(db) {
       reason: json.parse(a.reason_json), by: a.by_label, hash: a.record_hash,
     }))
   ))
+
+  /* --- Pendaftaran travel --- */
+  r.get('/registrations', h(() => listRegistrations(db)))
+  r.post('/registrations/:id', h((req) => {
+    const { approve } = body(req, z.object({ approve: z.boolean() }))
+    return reviewRegistration(db, req.params.id, approve)
+  }))
 
   /* --- Batch on-chain --- */
   r.get('/batches', h(async () => ({

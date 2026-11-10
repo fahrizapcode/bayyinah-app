@@ -3,15 +3,19 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
     "start": "node --disable-warning=ExperimentalWarning src/index.js",
     "reset": "node --disable-warning=ExperimentalWarning src/reset.js",
     "anchor": "node --disable-warning=ExperimentalWarning src/anchor-now.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "add-verifier": "node --disable-warning=ExperimentalWarning src/add-verifier.js"
   },
   "dependencies": {
+    "bayyinah-web": "file:..",
     "bcryptjs": "2.4.3",
     "dotenv": "16.4.5",
     "ethers": "6.13.5",

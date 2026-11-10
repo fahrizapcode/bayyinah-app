@@ -12,10 +12,18 @@ for (const k of ['RPC_URL', 'ANCHOR_PRIVATE_KEY', 'REGISTRY_ADDRESS']) process.e
 
 const { createApp } = await import('../src/app.js')
 const { verifyProof } = await import('../src/merkle.js')
+const { seedDemo } = await import('./fixtures/seed-demo.js')
+
+// Aplikasi dengan data contoh fiktif dari fixture (aplikasi aslinya mulai kosong)
+function demoApp() {
+  const created = createApp({ dbPath: ':memory:' })
+  seedDemo(created.db)
+  return created
+}
 
 let app
 before(() => {
-  app = createApp({ dbPath: ':memory:' }).app
+  app = demoApp().app
 })
 
 async function staffLogin(email) {
@@ -128,9 +136,72 @@ test('PPIU can create a group and cannot touch another agency', async () => {
 })
 
 test('agency registration validates the license number', async () => {
-  await request(app).post('/api/ppius/register').send({ name: 'Travel Baru', license: 'abc', city: 'Depok', picName: 'Budi', email: 'budi@contoh.id', phone: '081200000000' }).expect(400)
-  const ok = await request(app).post('/api/ppius/register').send({ name: 'Travel Baru', license: '91299990001', city: 'Depok', picName: 'Budi', email: 'budi@contoh.id', phone: '081200000000' }).expect(201)
+  const base = { name: 'Travel Baru', city: 'Depok', picName: 'Budi', email: 'budi@contoh.id', phone: '081200000000', password: 'rahasia-baru-1' }
+  await request(app).post('/api/ppius/register').send({ ...base, license: 'abc' }).expect(400)
+  await request(app).post('/api/ppius/register').send({ ...base, license: '91299990001', password: 'pendek' }).expect(400)
+  const ok = await request(app).post('/api/ppius/register').send({ ...base, license: '91299990001' }).expect(201)
   assert.equal(ok.body.status, 'pending')
+  assert.match(ok.body.totp.uri, /^otpauth:\/\/totp\//)
   const list = await request(app).get('/api/ppius?q=baru').expect(200)
   assert.equal(list.body.length, 0, 'pending agencies are not listed publicly')
+})
+
+test('a fresh install starts empty; a registered agency signs in only after a verifier approves it', async () => {
+  const { createStaffUser } = await import('../src/services.js')
+  const { app: fresh, db } = createApp({ dbPath: ':memory:' })
+  assert.deepEqual((await request(fresh).get('/api/ppius').expect(200)).body, [], 'no sample agencies in a fresh install')
+
+  createStaffUser(db, { role: 'verifier', email: 'v@bayyinah.test', password: 'kata-sandi-v', displayName: 'Verifikator Uji' })
+  const reg = await request(fresh).post('/api/ppius/register').send({
+    name: 'Amanah Safar', license: '91277770001', city: 'Depok', picName: 'Rani', email: 'rani@amanah.test', phone: '081211110000', password: 'kata-sandi-p', since: 2015,
+  }).expect(201)
+  await request(fresh).post('/api/auth/login').send({ email: 'rani@amanah.test', password: 'kata-sandi-p' }).expect(403)
+
+  const login = async (email, password) => {
+    const s1 = await request(fresh).post('/api/auth/login').send({ email, password }).expect(200)
+    return (await request(fresh).post('/api/auth/2fa').send({ challenge: s1.body.challenge, code: s1.body.demoCode }).expect(200)).body.token
+  }
+  const verifier = await login('v@bayyinah.test', 'kata-sandi-v')
+  const pending = await request(fresh).get('/api/verifier/registrations').set('authorization', 'Bearer ' + verifier).expect(200)
+  assert.equal(pending.body.length, 1)
+  await request(fresh).post('/api/verifier/registrations/' + reg.body.id).set('authorization', 'Bearer ' + verifier).send({ approve: true }).expect(200)
+  await request(fresh).post('/api/verifier/registrations/' + reg.body.id).set('authorization', 'Bearer ' + verifier).send({ approve: true }).expect(409)
+
+  const ppiuToken = await login('rani@amanah.test', 'kata-sandi-p')
+  const overview = await request(fresh).get('/api/ppiu/overview').set('authorization', 'Bearer ' + ppiuToken).expect(200)
+  assert.equal(overview.body.ppiu.badge, 'new')
+  assert.equal(overview.body.ppiu.groupsDone, 0)
+  assert.equal(overview.body.ppiu.pilgrimsVerified, 0)
+  const page = await request(fresh).get('/api/ppius/' + reg.body.id).expect(200)
+  assert.equal(page.body.ppiu.since, 2015)
+  assert.equal(page.body.history.length, 1, 'approval starts the badge history')
+})
+
+test('agency stats are counted from groups and proofs, not typed in', async () => {
+  // Al-Hijrah: grup Oktober sudah pulang (1 grup selesai); jamaah dengan keempat bukti terverifikasi dihitung satu kali
+  const { db } = demoApp()
+  const expectedVerified = db.prepare(`SELECT COUNT(*) AS n FROM pilgrims p JOIN groups g ON g.id = p.group_id
+    WHERE g.ppiu_id = 'al-hijrah' AND NOT EXISTS (SELECT 1 FROM proofs pr WHERE pr.pilgrim_id = p.id AND pr.status != 'verified')`).get().n
+  const page = await request(app).get('/api/ppius/al-hijrah').expect(200)
+  assert.equal(page.body.ppiu.groupsDone, 1)
+  assert.equal(page.body.ppiu.pilgrimsVerified, expectedVerified)
+  assert.ok(page.body.groups.every((g) => !g.completed), 'the public page lists only groups that have not returned')
+})
+
+test('a batch left pending by an interrupted process is released and re-anchored', async () => {
+  const { anchorPending } = await import('../src/anchor.js')
+  const { db } = demoApp()
+  const quiet = { info() {}, error() {} }
+  await anchorPending(db, quiet)
+
+  // Tiru proses yang mati setelah membuat batch tapi sebelum menulisnya
+  const hashes = db.prepare('SELECT hash FROM records LIMIT 3').all().map((r) => r.hash)
+  const stuckId = Number(db.prepare("INSERT INTO batches (root, record_count, status, created_at) VALUES ('0xdead', 3, 'pending', '2026-10-25T10:00')").run().lastInsertRowid)
+  hashes.forEach((h, i) => db.prepare('UPDATE records SET batch_id = ?, leaf_index = ? WHERE hash = ?').run(stuckId, i, h))
+
+  const result = await anchorPending(db, quiet)
+  assert.equal(db.prepare('SELECT status FROM batches WHERE id = ?').get(stuckId).status, 'failed')
+  assert.equal(result.batch.count, 3)
+  assert.equal(result.batch.status, 'local')
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM records WHERE batch_id = ?').get(result.batch.id).n, 3)
 })
