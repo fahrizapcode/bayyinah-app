@@ -55,7 +55,7 @@ export default function PpiuDirectory() {
                 <span className="ppiucard__mono">{p.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
                 <div className="dirrow__main">
                   <h3>{p.name}</h3>
-                  <p>{p.city} · {tr('Izin PPIU', 'PPIU license')} {p.license} · {tr('sejak', 'since')} {p.since}</p>
+                  <p>{p.city} · {tr('Izin PPIU', 'PPIU license')} {p.license}{p.since ? <> · {tr('sejak', 'since')} {p.since}</> : null}</p>
                 </div>
                 <div className="dirrow__meta">
                   <BadgeChip badge={p.badge} />

@@ -5,7 +5,7 @@ import { BadgeChip, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
 import { api, useResource } from '../lib/api'
-import { PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, STATUS_LABEL, TODAY, pilgrims as samplePilgrims } from '../lib/data'
+import { PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, STATUS_LABEL, TODAY } from '../lib/data'
 
 /* ---------- 1. Masukkan kode ---------- */
 export function JamaahAccess() {
@@ -24,14 +24,12 @@ export function JamaahAccess() {
       navigate('/s/' + otp.token, { state: { otp } })
     } catch (err) {
       setError(err.status === 404
-        ? tr('Kode tidak ditemukan. Periksa lagi pesan WhatsApp dari travel Anda, atau gunakan kode contoh di bawah.', 'Code not found. Check the WhatsApp message from your agency again, or use a sample code below.')
+        ? tr('Kode tidak ditemukan. Periksa lagi pesan WhatsApp dari travel Anda.', 'Code not found. Check the WhatsApp message from your agency again.')
         : err.message)
     } finally {
       setBusy(false)
     }
   }
-
-  const samples = ['siti', 'darman'].map((k) => samplePilgrims.find((p) => p.id === k))
 
   return (
     <div className="page page--narrow">
@@ -48,14 +46,6 @@ export function JamaahAccess() {
             {error && <p className="formerror" role="alert">{error}</p>}
             <PillButton type="submit" className="pill--block" disabled={busy}>{busy ? tr('Mengirim kode…', 'Sending code…') : tr('Kirim kode OTP', 'Send OTP code')}</PillButton>
           </form>
-          <div className="samples">
-            <small>{tr('Kode contoh untuk demo', 'Sample codes for the demo')}</small>
-            {samples.map((s) => (
-              <button key={s.id} type="button" onClick={() => setCode(s.token)}>
-                <b>{s.token}</b> {s.name}
-              </button>
-            ))}
-          </div>
         </div>
         <p className="authnote">
           <Icon name="lock" size={15} />

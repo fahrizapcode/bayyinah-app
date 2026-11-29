@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { json } from '../db.js'
 import { buildTree, verifyProof } from '../merkle.js'
 import { chainEnabled, chainInfo, explorerTx, verifyOnChain } from '../chain.js'
-import { getPpiu, groupFromRow, membersOf, ppiuFromRow } from '../domain.js'
+import { activeGroupsOf, getPpiu, membersOf, ppiuFromRow } from '../domain.js'
 import { HttpError, registerPpiu } from '../services.js'
 import { finishLogin, requestOtp, startLogin, verifyOtp } from '../auth.js'
 import { body, h } from './util.js'
@@ -15,7 +15,7 @@ export default function publicRoutes(db) {
 
   /* --- Travel (publik) --- */
   r.get('/ppius', h((req) => {
-    const rows = db.prepare("SELECT * FROM ppius WHERE status = 'active' ORDER BY name").all().map(ppiuFromRow)
+    const rows = db.prepare("SELECT * FROM ppius WHERE status = 'active' ORDER BY name").all().map((row) => ppiuFromRow(db, row))
     const q = String(req.query.q || '').toLowerCase()
     return rows.filter((p) => !q || `${p.name} ${p.license} ${p.city}`.toLowerCase().includes(q))
   }))
@@ -24,7 +24,7 @@ export default function publicRoutes(db) {
     const ppiu = getPpiu(db, req.params.id)
     if (!ppiu || ppiu.status !== 'active') throw new HttpError(404, 'Agency not found')
     // Ringkasan grup tanpa data pribadi jamaah
-    const groups = db.prepare('SELECT * FROM groups WHERE ppiu_id = ? AND completed = 0 ORDER BY depart').all(ppiu.id).map(groupFromRow).map((g) => ({
+    const groups = activeGroupsOf(db, ppiu.id).map((g) => ({
       ...g,
       members: membersOf(db, g.id).map((m) => ({ proofs: Object.fromEntries(Object.entries(m.proofs).map(([t, p]) => [t, { status: p.status }])) })),
     }))
@@ -41,6 +41,8 @@ export default function publicRoutes(db) {
     const input = body(req, z.object({
       name: z.string().min(3), license: z.string().regex(/^\d{8,14}$/, 'License number must be 8–14 digits'), city: z.string().min(2),
       picName: z.string().min(2), email: z.string().email(), phone: z.string().min(9),
+      password: z.string().min(8, 'Password must be at least 8 characters'),
+      since: z.coerce.number().int().min(1950).max(new Date().getFullYear()).optional(),
     }))
     res.status(201)
     return registerPpiu(db, input)

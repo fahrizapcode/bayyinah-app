@@ -34,15 +34,28 @@ export function groupFromRow(r) {
     id: r.id, ppiuId: r.ppiu_id, name: json.parse(r.name_json),
     depart: r.depart, return: r.return_date, airline: r.airline, flight: r.flight, pnr: r.pnr,
     hotelMakkah: r.hotel_makkah, hotelMadinah: r.hotel_madinah,
-    nights: json.parse(r.nights_json), price: r.price, completed: !!r.completed,
+    // Grup dianggap selesai begitu tanggal pulangnya lewat
+    nights: json.parse(r.nights_json), price: r.price, completed: r.return_date < today(),
     thresholds: json.parse(r.thresholds_json),
   }
 }
 
-export function ppiuFromRow(r) {
+// Grup yang belum pulang, untuk aturan lencana dan halaman publik
+export const activeGroupsOf = (db, ppiuId) =>
+  db.prepare('SELECT * FROM groups WHERE ppiu_id = ? AND return_date >= ? ORDER BY depart').all(ppiuId, today()).map(groupFromRow)
+
+// Statistik publik travel, dihitung dari data grup dan bukti (bukan angka yang diketik)
+function ppiuStats(db, ppiuId) {
+  const groupsDone = db.prepare('SELECT COUNT(*) AS n FROM groups WHERE ppiu_id = ? AND return_date < ?').get(ppiuId, today()).n
+  const pilgrimsVerified = db.prepare(`SELECT COUNT(*) AS n FROM pilgrims p JOIN groups g ON g.id = p.group_id
+    WHERE g.ppiu_id = ? AND (SELECT COUNT(*) FROM proofs pr WHERE pr.pilgrim_id = p.id AND pr.status = 'verified') = ?`).get(ppiuId, PROOF_TYPES.length).n
+  return { groupsDone, pilgrimsVerified }
+}
+
+export function ppiuFromRow(db, r) {
   return {
     id: r.id, name: r.name, city: r.city, license: r.license, since: r.since, badge: r.badge,
-    checkedAt: r.checked_at, groupsDone: r.groups_done, pilgrimsVerified: r.pilgrims_verified, status: r.status,
+    checkedAt: r.checked_at, status: r.status, ...ppiuStats(db, r.id),
   }
 }
 
@@ -74,7 +87,7 @@ export const getGroup = (db, id) => {
 }
 export const getPpiu = (db, id) => {
   const r = db.prepare('SELECT * FROM ppius WHERE id = ?').get(id)
-  return r ? ppiuFromRow(r) : null
+  return r ? ppiuFromRow(db, r) : null
 }
 export const membersOf = (db, groupId, opts) =>
   db.prepare('SELECT * FROM pilgrims WHERE group_id = ? ORDER BY rowid').all(groupId).map((r) => pilgrimFromRow(db, r, opts))
@@ -91,7 +104,7 @@ const BADGE_NOTE = {
 export function recomputeBadge(db, ppiuId) {
   const ppiu = getPpiu(db, ppiuId)
   if (!ppiu || ppiu.badge === 'revoked' || ppiu.status !== 'active') return ppiu?.badge
-  const groups = db.prepare('SELECT * FROM groups WHERE ppiu_id = ? AND completed = 0').all(ppiuId).map(groupFromRow)
+  const groups = activeGroupsOf(db, ppiuId)
   if (groups.length === 0) return ppiu.badge
 
   let late = false

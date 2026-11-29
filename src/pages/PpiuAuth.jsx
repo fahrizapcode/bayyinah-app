@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { PillButton } from '../components/ui'
+import { PillButton, QRCode } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import { api } from '../lib/api'
@@ -9,21 +9,26 @@ import { api } from '../lib/api'
 /* ---------- Daftar PPIU ---------- */
 export function PpiuRegister() {
   const { tr } = useLang()
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState(null) // { id, status, totp }
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState({ name: '', license: '', city: '', picName: '', email: '', phone: '' })
+  const [form, setForm] = useState({ name: '', license: '', city: '', since: '', picName: '', email: '', phone: '', password: '', password2: '' })
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
   const submit = async (e) => {
     e.preventDefault()
+    if (form.password !== form.password2) return setError(tr('Konfirmasi kata sandi tidak sama.', 'Passwords do not match.'))
     setBusy(true)
     setError('')
     try {
-      await api('/ppius/register', { method: 'POST', body: form })
-      setDone(true)
+      const { password2: _confirm, since, ...rest } = form
+      setDone(await api('/ppius/register', { method: 'POST', body: { ...rest, ...(since ? { since: Number(since) } : {}) } }))
     } catch (err) {
-      setError(err.status === 409 ? tr('Nomor izin ini sudah terdaftar di Bayyinah.', 'This license number is already registered on Bayyinah.') : err.message)
+      setError(err.status === 409
+        ? (/email/i.test(err.message)
+          ? tr('Email ini sudah terdaftar di Bayyinah.', 'This email is already registered on Bayyinah.')
+          : tr('Nomor izin ini sudah terdaftar di Bayyinah.', 'This license number is already registered on Bayyinah.'))
+        : err.message)
     } finally {
       setBusy(false)
     }
@@ -31,9 +36,9 @@ export function PpiuRegister() {
 
   if (done) {
     const steps = [
-      { s: 'done', t: tr('Formulir diterima', 'Form received'), d: tr('Hari ini', 'Today') },
-      { s: 'active', t: tr('Nomor izin dicocokkan ke daftar resmi Kemenhaj', 'License matched with the official ministry list'), d: tr('1–2 hari kerja', '1–2 working days') },
-      { s: 'next', t: tr('Akun aktif dan 2FA disiapkan', 'Account activated and 2FA set up'), d: tr('Lewat email', 'By email') },
+      { s: 'done', t: tr('Formulir dan akun dibuat', 'Form and account created'), d: tr('Hari ini', 'Today') },
+      { s: 'active', t: tr('Verifikator mencocokkan nomor izin ke daftar resmi Kemenhaj', 'A verifier matches the license with the official ministry list'), d: tr('1–2 hari kerja', '1–2 working days') },
+      { s: 'next', t: tr('Masuk dengan email, kata sandi, dan kode 2FA', 'Sign in with email, password, and 2FA code'), d: tr('Setelah disetujui', 'Once approved') },
       { s: 'next', t: tr('Buat grup keberangkatan pertama', 'Create your first departure group'), d: tr('Di dasbor', 'In the dashboard') },
     ]
     return (
@@ -42,7 +47,16 @@ export function PpiuRegister() {
           <div className="authcard">
             <span className="authcard__icon authcard__icon--ok"><Icon name="check" size={26} stroke={2.4} /></span>
             <h1>{tr('Pendaftaran diterima', 'Registration received')}</h1>
-            <p>{tr('Akun aktif setelah nomor izin PPIU Anda cocok dengan daftar resmi. Kami kabari lewat email dan WhatsApp.', 'Your account activates once your PPIU license matches the official list. We will let you know by email and WhatsApp.')}</p>
+            <p>{tr('Akun Anda bisa dipakai setelah verifikator mencocokkan nomor izin PPIU ke daftar resmi.', 'Your account can be used once a verifier matches your PPIU license with the official list.')}</p>
+            <div className="totpsetup">
+              <QRCode value={done.totp.uri} size={148} label={tr('QR untuk aplikasi autentikator', 'QR for the authenticator app')} />
+              <div>
+                <b>{tr('Siapkan 2FA sekarang', 'Set up 2FA now')}</b>
+                <p className="muted small">{tr('Pindai QR ini dengan Google Authenticator, Authy, atau aplikasi sejenis. Kode 6 angka dari aplikasi itu diminta setiap kali Anda masuk.', 'Scan this QR with Google Authenticator, Authy, or a similar app. Its 6-digit code is asked every time you sign in.')}</p>
+                <p className="muted small">{tr('Atau ketik kunci ini:', 'Or type this key:')} <code>{done.totp.secret}</code></p>
+                <p className="muted small"><Icon name="alert" size={14} /> {tr('QR dan kunci ini hanya ditampilkan sekali.', 'This QR and key are shown only once.')}</p>
+              </div>
+            </div>
             <ol className="checklist">
               {steps.map((s) => (
                 <li key={s.t} className={'checklist__' + s.s}>
@@ -51,7 +65,7 @@ export function PpiuRegister() {
                 </li>
               ))}
             </ol>
-            <PillButton to="/mitra/masuk" className="pill--block">{tr('Coba dasbor contoh', 'Try the sample dashboard')}</PillButton>
+            <PillButton to="/mitra/masuk" className="pill--block">{tr('Ke halaman masuk', 'Go to sign in')}</PillButton>
           </div>
         </div>
       </div>
@@ -82,11 +96,17 @@ export function PpiuRegister() {
             <label className="field"><span>{tr('Nomor izin PPIU', 'PPIU license number')}</span><input id="reg-license" required inputMode="numeric" pattern="\d{8,14}" title={tr('8–14 angka', '8–14 digits')} value={form.license} onChange={set('license')} placeholder="912xxxxxxxx" /></label>
             <label className="field"><span>{tr('Kota', 'City')}</span><input id="reg-city" required value={form.city} onChange={set('city')} placeholder="Bandung" /></label>
           </div>
+          <label className="field"><span>{tr('Tahun berdiri (opsional)', 'Year founded (optional)')}</span><input id="reg-since" type="number" min="1950" max={new Date().getFullYear()} value={form.since} onChange={set('since')} placeholder="2014" /></label>
           <h2>{tr('Penanggung jawab', 'Person in charge')}</h2>
           <label className="field"><span>{tr('Nama lengkap', 'Full name')}</span><input id="reg-pic" required value={form.picName} onChange={set('picName')} /></label>
           <div className="row2">
             <label className="field"><span>Email</span><input id="reg-email" type="email" required value={form.email} onChange={set('email')} /></label>
             <label className="field"><span>WhatsApp</span><input id="reg-phone" required inputMode="tel" minLength={9} value={form.phone} onChange={set('phone')} /></label>
+          </div>
+          <h2>{tr('Akun dasbor', 'Dashboard account')}</h2>
+          <div className="row2">
+            <label className="field"><span>{tr('Kata sandi', 'Password')}</span><input id="reg-pass" type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} placeholder={tr('Minimal 8 karakter', 'At least 8 characters')} /></label>
+            <label className="field"><span>{tr('Ulangi kata sandi', 'Repeat password')}</span><input id="reg-pass2" type="password" required minLength={8} autoComplete="new-password" value={form.password2} onChange={set('password2')} /></label>
           </div>
           <label className="check">
             <input id="reg-agree" type="checkbox" required />
@@ -102,18 +122,14 @@ export function PpiuRegister() {
 }
 
 /* ---------- Masuk PPIU / verifikator: kata sandi + 2FA ---------- */
-const DEMO_ACCOUNTS = {
-  ppiu: { email: 'admin@alhijrah-wisata.co.id', home: '/mitra' },
-  verifier: { email: 'verifikator@bayyinah.id', home: '/verifikator' },
-}
+const HOME = { ppiu: '/mitra', verifier: '/verifikator' }
 
 export function StaffLogin({ role = 'ppiu' }) {
   const { tr } = useLang()
   const { setSession } = useStore()
   const navigate = useNavigate()
-  const demo = DEMO_ACCOUNTS[role]
-  const [email, setEmail] = useState(demo.email)
-  const [password, setPassword] = useState('contoh-demo')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [step, setStep] = useState(null) // { challenge, demoCode }
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -125,7 +141,10 @@ export function StaffLogin({ role = 'ppiu' }) {
     try {
       await fn()
     } catch (err) {
-      setError(err.message)
+      if (err.status === 403 && /being reviewed/.test(err.message)) setError(tr('Pendaftaran Anda masih diperiksa verifikator. Anda bisa masuk setelah disetujui.', err.message))
+      else if (err.status === 403) setError(tr('Akun travel ini tidak aktif.', err.message))
+      else if (err.status === 401 && /incorrect/.test(err.message)) setError(tr('Email atau kata sandi salah.', err.message))
+      else setError(err.message)
     } finally {
       setBusy(false)
     }
@@ -141,7 +160,6 @@ export function StaffLogin({ role = 'ppiu' }) {
             <>
               <span className="authcard__icon"><Icon name="lock" size={24} /></span>
               <h1>{title}</h1>
-              <p>{tr('Akun contoh sudah terisi untuk demo.', 'A sample account is filled in for the demo.')}</p>
               <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => {
                 const r = await api('/auth/login', { method: 'POST', body: { email, password } })
                 setStep(r)
@@ -165,7 +183,7 @@ export function StaffLogin({ role = 'ppiu' }) {
                 const r = await api('/auth/2fa', { method: 'POST', body: { challenge: step.challenge, code } })
                 if (r.user.role !== role) throw new Error(tr('Akun ini bukan akun untuk halaman ini.', 'This account is not for this page.'))
                 setSession({ staff: r })
-                navigate(demo.home, { replace: true })
+                navigate(HOME[role], { replace: true })
               }) }}>
                 <label className="field field--lg"><span>{tr('Kode 2FA', '2FA code')}</span><input id="login-2fa" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></label>
                 {step.demoCode && <p className="muted small">{tr('Mode demo: kode dari aplikasi autentikator sudah diisikan.', 'Demo mode: the authenticator code has been filled in.')}</p>}

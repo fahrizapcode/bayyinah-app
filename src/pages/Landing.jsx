@@ -96,7 +96,7 @@ export default function Landing() {
               <div className="finder__row">
                 <label className="field field--grow">
                   <span>{tr('Nama travel atau nomor izin PPIU', 'Agency name or license number')}</span>
-                  <input id="hero-ppiu" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('contoh: Al-Hijrah', 'e.g. Al-Hijrah')} />
+                  <input id="hero-ppiu" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Nama travel atau nomor izin', 'Agency name or license number')} />
                 </label>
                 <PillButton type="submit" icon="search">{tr('Cari', 'Search')}</PillButton>
               </div>
@@ -215,6 +215,9 @@ export default function Landing() {
               <p>{tr('Lencana dihitung otomatis dari aturan yang sama untuk semua travel. Tidak ada paket berbayar yang menaikkan status lencana.', 'Badges are computed automatically from the same rules for every agency. No paid plan can raise a badge.')}</p>
             </div>
           </div>
+          {featured.length === 0 && (
+            <p className="muted">{tr('Belum ada travel dengan lencana terverifikasi. Lencana muncul setelah travel menyelesaikan keberangkatan pertamanya dengan bukti lengkap.', 'No agency has a verified badge yet. A badge appears once an agency completes its first departure with complete proof.')}</p>
+          )}
           <div className="ppiugrid">
             {featured.map((p) => (
               <Link key={p.id} to={'/ppiu/' + p.id} className="ppiucard">

@@ -1,6 +1,6 @@
 import { json, tx } from './db.js'
 import { buildTree } from './merkle.js'
-import { anchorRoot, chainEnabled, pushBadge } from './chain.js'
+import { anchorRoot, chainEnabled, findBatchByRoot, pushBadge } from './chain.js'
 import { BADGE_CODE, getPpiu, ppiuChainId } from './domain.js'
 
 let running = false
@@ -12,12 +12,35 @@ export async function anchorPending(db, log = console) {
   running = true
   try {
     const result = { batch: null, badges: 0 }
+    await recoverInterrupted(db, log)
     const pending = db.prepare('SELECT hash FROM records WHERE batch_id IS NULL ORDER BY created_at, rowid').all()
     if (pending.length) result.batch = await anchorRecords(db, pending.map((r) => r.hash), log)
     if (chainEnabled()) result.badges = await pushPendingBadges(db, log)
     return result
   } finally {
     running = false
+  }
+}
+
+// Batch berstatus 'pending' di luar anchorPending yang sedang berjalan berarti proses
+// sebelumnya berhenti di tengah jalan (misalnya server restart). Kalau root-nya ternyata
+// sudah sampai ke kontrak, tandai anchored; kalau belum, lepaskan catatannya supaya
+// ikut batch berikutnya, alih-alih tertahan selamanya.
+async function recoverInterrupted(db, log) {
+  const stuck = db.prepare("SELECT id, root FROM batches WHERE status = 'pending'").all()
+  for (const b of stuck) {
+    const found = chainEnabled() ? await findBatchByRoot(b.root) : null
+    if (found?.chainBatchId) {
+      db.prepare("UPDATE batches SET status = 'anchored', chain_id = ?, chain_batch_id = ?, anchored_at = ? WHERE id = ?")
+        .run(found.chainId, found.chainBatchId, new Date().toISOString(), b.id)
+      log.info?.(`[anchor] batch #${b.id}: recovered, already on chain as #${found.chainBatchId}`)
+      continue
+    }
+    tx(db, () => {
+      db.prepare("UPDATE batches SET status = 'failed', error = 'interrupted before anchoring' WHERE id = ?").run(b.id)
+      db.prepare('UPDATE records SET batch_id = NULL, leaf_index = NULL WHERE batch_id = ?').run(b.id)
+    })
+    log.info?.(`[anchor] batch #${b.id}: interrupted before anchoring, records released to the next batch`)
   }
 }
 

@@ -6,6 +6,7 @@
     "compile": "hardhat compile",
     "test": "hardhat test",
     "node": "hardhat node",
+    "balance:arbitrum-sepolia": "hardhat run scripts/balance.js --network arbitrumSepolia",
     "deploy:local": "hardhat run scripts/deploy.js --network localhost",
     "deploy:arbitrum-sepolia": "hardhat run scripts/deploy.js --network arbitrumSepolia",
     "deploy:arbitrum": "hardhat run scripts/deploy.js --network arbitrumOne"
@@ -15,5 +16,8 @@
     "@openzeppelin/contracts": "5.1.0",
     "dotenv": "16.4.5",
     "hardhat": "2.29.1"
+  },
+  "dependencies": {
+    "bayyinah-web": "file:.."
   }
 }

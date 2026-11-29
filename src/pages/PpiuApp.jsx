@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import Icon, { PROOF_ICON } from '../components/Icon'
-import { BadgeChip, FakeQR, LoadState, Modal, PillButton, Progress, StatusPill } from '../components/ui'
+import Icon, { PROOF_ICON, STATUS_ICON } from '../components/Icon'
+import { BadgeChip, LoadState, Modal, PillButton, Progress, QRCode, StatusPill, badgeUrl } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -9,16 +9,22 @@ import { PROOF_LABEL, PROOF_TYPES, TODAY } from '../lib/data'
 
 function groupStats(g, members) {
   let verified = 0, checking = 0, late = 0, soon = 0
+  // Batas terdekat dari bukti yang masih harus diunggah PPIU (belum masuk atau ditolak)
+  let next = null
   members.forEach((m) =>
     PROOF_TYPES.forEach((t) => {
       const s = effectiveStatus(m.proofs[t], g, t)
       if (s === 'verified') verified++
       if (s === 'checking') checking++
       if (s === 'late') late++
-      if ((s === 'waiting' || s === 'rejected') && daysBetween(TODAY, deadlineOf(g, t)) <= 14) soon++
+      if (s === 'waiting' || s === 'rejected') {
+        const due = deadlineOf(g, t)
+        if (daysBetween(TODAY, due) <= 14) soon++
+        if (!next || due < next.due) next = { type: t, due }
+      }
     })
   )
-  return { verified, checking, late, soon, total: members.length * 4 }
+  return { verified, checking, late, soon, next, total: members.length * 4 }
 }
 
 /* ---------- Dasbor ---------- */
@@ -51,7 +57,9 @@ function DashboardBody({ ppiu: me, groups: gs }) {
         <div className="badgepanel__info">
           <small>{tr('Status lencana Anda', 'Your badge status')}</small>
           <div className="badgepanel__row"><BadgeChip badge={me.badge} /><span className="muted">{tr('dihitung otomatis', 'computed automatically')} · {fmtDate(me.checkedAt)}</span></div>
-          <p>{sum.late === 0
+          <p>{active.length === 0
+            ? tr('Belum ada grup aktif. Buat grup keberangkatan pertama, lalu unggah bukti tiket, hotel, dan visa sebelum batas waktunya.', 'No active groups yet. Create your first departure group, then upload ticket, hotel, and visa proof before their deadlines.')
+            : sum.late === 0
             ? tr('Semua grup aktif memenuhi batas waktu bukti. Pertahankan dengan mengunggah visa sebelum H-10.', 'Every active group meets its proof deadlines. Keep it that way by uploading visas before D-10.')
             : tr('Ada bukti yang terlambat. Lencana berubah menjadi "Perlu perhatian" sampai bukti diunggah.', 'Some proof is overdue. The badge shows "Needs attention" until it is uploaded.')}</p>
           <div className="badgepanel__actions">
@@ -59,7 +67,7 @@ function DashboardBody({ ppiu: me, groups: gs }) {
           </div>
         </div>
         <div className="badgepanel__qr">
-          <FakeQR seed={me.id} size={96} />
+          <QRCode value={badgeUrl(me.id)} size={96} label={tr('QR halaman lencana', 'Badge page QR')} />
           <small>{tr('Pasang di brosur', 'Put on brochures')}</small>
         </div>
       </section>
@@ -88,6 +96,9 @@ function DashboardBody({ ppiu: me, groups: gs }) {
               </tr>
             </thead>
             <tbody>
+              {gs.length === 0 && (
+                <tr><td colSpan={6} className="muted">{tr('Belum ada grup.', 'No groups yet.')} <Link to="/mitra/grup/baru">{tr('Buat grup pertama', 'Create the first group')}</Link></td></tr>
+              )}
               {gs.map((g) => {
                 const s = groupStats(g, g.members)
                 return (
@@ -97,7 +108,16 @@ function DashboardBody({ ppiu: me, groups: gs }) {
                     <td>{g.members.length}</td>
                     <td className="cellprogress"><Progress value={s.verified} total={s.total} tone={s.late ? 'amber' : 'green'} /><small className="muted">{s.verified}/{s.total}</small></td>
                     <td>
-                      {g.completed ? <span className="muted">—</span> : s.late ? <StatusPill status="late" /> : s.soon ? <span className="status status--waiting">{s.soon} {tr('mendekati batas', 'due soon')}</span> : <StatusPill status="verified" />}
+                      {g.completed ? <span className="muted">—</span> : s.late ? <StatusPill status="late" /> : s.soon ? <span className="status status--waiting">{s.soon} {tr('mendekati batas', 'due soon')}</span> : (
+                        <>
+                          <span className="status status--verified"><Icon name={STATUS_ICON.verified} size={14} stroke={2.4} />{tr('Aman', 'On track')}</span>
+                          <small className="muted block">
+                            {s.next
+                              ? `${pick(PROOF_LABEL[s.next.type])} · ${fmtDate(s.next.due, { day: 'numeric', month: 'short' })}`
+                              : tr('Semua bukti sudah masuk', 'All proof submitted')}
+                          </small>
+                        </>
+                      )}
                     </td>
                     <td><Link to={'/mitra/grup/' + g.id} className="iconbtn" aria-label={tr('Buka grup', 'Open group')}><Icon name="arrow" size={18} /></Link></td>
                   </tr>
@@ -116,8 +136,9 @@ export function GroupNew() {
   const { tr } = useLang()
   const { toast } = useStore()
   const navigate = useNavigate()
-  const [members, setMembers] = useState([{ name: 'Rina Marlina', phone: '081245560912' }, { name: 'Ujang Hidayat', phone: '085711023345' }])
-  const [form, setForm] = useState({ name: 'Umrah Februari', depart: '2027-02-16', ret: '2027-02-25', airline: 'Saudia', flight: 'SV 817 CGK–JED', makkah: 'Hotel Zamzam Ajyad', madinah: 'Hotel Nur Al Madinah', ticket: 60, hotel: 45 })
+  const [members, setMembers] = useState([{ name: '', phone: '' }])
+  // Batas H-60 (tiket) dan H-45 (hotel) adalah nilai bawaan aturan, bisa diubah per grup
+  const [form, setForm] = useState({ name: '', depart: '', ret: '', airline: '', flight: '', makkah: '', madinah: '', ticket: 60, hotel: 45 })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
@@ -152,18 +173,18 @@ export function GroupNew() {
       <form className="formgrid" onSubmit={submit}>
         <section className="panel">
           <h2>{tr('Perjalanan', 'Trip')}</h2>
-          <label className="field"><span>{tr('Nama grup', 'Group name')}</span><input id="g-name" required value={form.name} onChange={set('name')} /></label>
+          <label className="field"><span>{tr('Nama grup', 'Group name')}</span><input id="g-name" required placeholder={tr('mis. Umrah Reguler Maret', 'e.g. Regular Umrah March')} value={form.name} onChange={set('name')} /></label>
           <div className="row2">
             <label className="field"><span>{tr('Tanggal berangkat', 'Departure date')}</span><input id="g-depart" type="date" required value={form.depart} onChange={set('depart')} /></label>
             <label className="field"><span>{tr('Tanggal pulang', 'Return date')}</span><input id="g-return" type="date" required value={form.ret} onChange={set('ret')} /></label>
           </div>
           <div className="row2">
-            <label className="field"><span>{tr('Maskapai', 'Airline')}</span><input id="g-airline" required value={form.airline} onChange={set('airline')} /></label>
-            <label className="field"><span>{tr('Penerbangan', 'Flight')}</span><input id="g-flight" value={form.flight} onChange={set('flight')} /></label>
+            <label className="field"><span>{tr('Maskapai', 'Airline')}</span><input id="g-airline" required placeholder="Saudia" value={form.airline} onChange={set('airline')} /></label>
+            <label className="field"><span>{tr('Penerbangan', 'Flight')}</span><input id="g-flight" placeholder="SV 817 CGK–JED" value={form.flight} onChange={set('flight')} /></label>
           </div>
           <div className="row2">
-            <label className="field"><span>{tr('Hotel Makkah', 'Makkah hotel')}</span><input id="g-makkah" required value={form.makkah} onChange={set('makkah')} /></label>
-            <label className="field"><span>{tr('Hotel Madinah', 'Madinah hotel')}</span><input id="g-madinah" required value={form.madinah} onChange={set('madinah')} /></label>
+            <label className="field"><span>{tr('Hotel Makkah', 'Makkah hotel')}</span><input id="g-makkah" required placeholder={tr('Nama hotel di Makkah', 'Hotel name in Makkah')} value={form.makkah} onChange={set('makkah')} /></label>
+            <label className="field"><span>{tr('Hotel Madinah', 'Madinah hotel')}</span><input id="g-madinah" required placeholder={tr('Nama hotel di Madinah', 'Hotel name in Madinah')} value={form.madinah} onChange={set('madinah')} /></label>
           </div>
         </section>
 

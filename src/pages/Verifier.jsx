@@ -13,6 +13,7 @@ export default function Verifier() {
   const queueRes = useResource(() => api('/verifier/queue', { auth: 'staff' }), [])
   const auditRes = useResource(() => api('/verifier/audit', { auth: 'staff' }), [])
   const batchRes = useResource(() => api('/verifier/batches', { auth: 'staff' }), [])
+  const regRes = useResource(() => api('/verifier/registrations', { auth: 'staff' }), [])
   const [filter, setFilter] = useState('all')
   const [selKey, setSelKey] = useState(null)
   const [rejecting, setRejecting] = useState(false)
@@ -24,7 +25,7 @@ export default function Verifier() {
   const items = queue.filter((q) => filter === 'all' || q.type === filter)
   const keyOf = (q) => q.pilgrim.id + ':' + q.type
   const sel = items.find((q) => keyOf(q) === selKey) || items[0]
-  const ageHours = (q) => Math.max(1, Math.round((new Date(TODAY + 'T12:00') - new Date(q.proof.uploadedAt)) / 3600000))
+  const ageHours = (q) => Math.max(1, Math.round((Date.now() - new Date(q.proof.uploadedAt)) / 3600000))
 
   const decide = async (ok) => {
     setBusy(true)
@@ -35,6 +36,22 @@ export default function Verifier() {
       setSelKey(null)
       queueRes.reload()
       auditRes.reload()
+      batchRes.reload()
+    } catch (err) {
+      toast(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const reviewRegistration = async (reg, approve) => {
+    setBusy(true)
+    try {
+      await api('/verifier/registrations/' + reg.id, { method: 'POST', auth: 'staff', body: { approve } })
+      toast(approve
+        ? tr(`${reg.name} disetujui. Akunnya sekarang bisa masuk.`, `${reg.name} approved. Its account can now sign in.`)
+        : tr(`Pendaftaran ${reg.name} ditolak.`, `${reg.name}'s registration was rejected.`))
+      regRes.reload()
       batchRes.reload()
     } catch (err) {
       toast(err.message)
@@ -74,6 +91,34 @@ export default function Verifier() {
         <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
       </div>
 
+      {regRes.data?.length > 0 && (
+        <section className="panel">
+          <div className="panel__head">
+            <h2>{tr('Pendaftaran travel', 'Agency registrations')} ({regRes.data.length})</h2>
+            <p className="muted small">{tr('Cocokkan nomor izin ke daftar resmi PPIU Kemenhaj sebelum menyetujui.', 'Match the license number with the official ministry PPIU list before approving.')}</p>
+          </div>
+          <div className="tablewrap">
+            <table className="table">
+              <thead><tr><th>{tr('Travel', 'Agency')}</th><th>{tr('Nomor izin', 'License')}</th><th>{tr('Penanggung jawab', 'Person in charge')}</th><th>{tr('Daftar', 'Registered')}</th><th /></tr></thead>
+              <tbody>
+                {regRes.data.map((reg) => (
+                  <tr key={reg.id}>
+                    <td><b>{reg.name}</b><small className="muted block">{reg.city}{reg.since ? ` · ${tr('berdiri', 'founded')} ${reg.since}` : ''}</small></td>
+                    <td><code>{reg.license}</code></td>
+                    <td>{reg.picName}<small className="muted block">{reg.email} · {reg.phone}</small></td>
+                    <td>{fmtDate(reg.createdAt)}</td>
+                    <td className="rowactions">
+                      <PillButton icon="check" disabled={busy} onClick={() => reviewRegistration(reg, true)}>{tr('Setujui', 'Approve')}</PillButton>
+                      <button className="linkbtn" disabled={busy} onClick={() => reviewRegistration(reg, false)}>{tr('Tolak', 'Reject')}</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <div className="chips">
         <button className={filter === 'all' ? 'is-on' : ''} onClick={() => setFilter('all')}>{tr('Semua', 'All')}</button>
         {PROOF_TYPES.map((t) => <button key={t} className={filter === t ? 'is-on' : ''} onClick={() => setFilter(t)}>{pick(PROOF_LABEL[t])}</button>)}
@@ -86,7 +131,7 @@ export default function Verifier() {
               <div className="empty">
                 <Icon name="check" size={28} />
                 <h3>{tr('Antrean kosong', 'Queue is empty')}</h3>
-                <p>{tr('Bukti baru muncul di sini begitu PPIU mengunggahnya.', 'New proof appears here as soon as an agency uploads it.')} <Link to="/mitra/grup/G-2701">{tr('Coba unggah sebagai PPIU', 'Try uploading as an agency')}</Link></p>
+                <p>{tr('Bukti baru muncul di sini begitu PPIU mengunggahnya.', 'New proof appears here as soon as an agency uploads it.')}</p>
               </div>
             )}
             {items.map((q) => (

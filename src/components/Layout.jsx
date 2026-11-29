@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 import { Logo, LangToggle, Toasts } from './ui'
-import DemoGuide from './DemoGuide'
 import { useLang } from '../lib/i18n'
 import { useStore } from '../lib/store'
 
@@ -54,7 +53,7 @@ export function Footer() {
           <h4>PPIU</h4>
           <Link to="/mitra/daftar">{tr('Daftar sebagai mitra', 'Register your agency')}</Link>
           <Link to="/mitra/masuk">{tr('Masuk dasbor', 'Sign in to dashboard')}</Link>
-          <Link to="/ppiu/al-hijrah">{tr('Contoh halaman lencana', 'Sample badge page')}</Link>
+          <Link to="/ppiu">{tr('Daftar lencana travel', 'Agency badge list')}</Link>
         </div>
         <div>
           <h4>{tr('Tim', 'Team')}</h4>
@@ -84,7 +83,6 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
-      <DemoGuide />
       <Toasts items={toasts} />
     </>
   )
@@ -144,7 +142,6 @@ export function AppLayout({ role }) {
       <div className="app__main">
         <Outlet />
       </div>
-      <DemoGuide />
       <Toasts items={toasts} />
     </div>
   )

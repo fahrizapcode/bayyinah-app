@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { BadgeChip, Disclaimer, FakeQR, HashLine, LoadState, Progress } from '../components/ui'
+import { BadgeChip, Disclaimer, HashLine, LoadState, Progress, QRCode, badgeUrl } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { effectiveStatus, daysBetween } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -51,8 +51,8 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
           </div>
         </div>
         <div className="badgehero__qr">
-          <FakeQR seed={p.id} size={112} />
-          <small>bayyinah.id/ppiu/{p.id}</small>
+          <QRCode value={badgeUrl(p.id)} size={112} label={tr('QR halaman lencana', 'Badge page QR')} />
+          <small>{badgeUrl(p.id).replace(/^https?:\/\//, '')}</small>
         </div>
       </section>
 

@@ -2,7 +2,6 @@ import express from 'express'
 import multer from 'multer'
 import { openDb } from './db.js'
 import { config } from './config.js'
-import { isEmpty, seed } from './seed.js'
 import publicRoutes from './routes/public.js'
 import pilgrimRoutes from './routes/pilgrim.js'
 import ppiuRoutes from './routes/ppiu.js'
@@ -10,7 +9,6 @@ import verifierRoutes from './routes/verifier.js'
 
 export function createApp({ dbPath = config.dbPath } = {}) {
   const db = openDb(dbPath)
-  if (isEmpty(db)) seed(db)
 
   const app = express()
   app.disable('x-powered-by')

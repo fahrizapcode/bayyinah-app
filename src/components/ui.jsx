@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import QR from 'qrcode'
 import Icon, { STATUS_ICON } from './Icon'
 import { useLang } from '../lib/i18n'
-import { STATUS_LABEL, BADGE_LABEL, fakeHash } from '../lib/data'
+import { STATUS_LABEL, BADGE_LABEL } from '../lib/data'
 
 // light: versi putih untuk latar gelap
 export function Logo({ light }) {
@@ -85,32 +86,26 @@ export function HashLine({ hash }) {
   )
 }
 
-// QR tiruan yang stabil; di produk asli diganti QR sungguhan ke halaman verifikasi
-export function FakeQR({ seed, size = 120 }) {
-  const n = 21
-  const h = fakeHash(seed) + fakeHash(seed + 'b') + fakeHash(seed + 'c') + fakeHash(seed + 'd') + fakeHash(seed + 'e') + fakeHash(seed + 'f') + fakeHash(seed + 'g')
+// QR sungguhan yang bisa dipindai, berisi `value` (misalnya URL halaman lencana)
+export function QRCode({ value, size = 120, label = 'QR' }) {
+  const modules = useMemo(() => QR.create(value, { errorCorrectionLevel: 'M' }).modules, [value])
+  const n = modules.size
   const cells = []
-  const finder = (x, y) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7)
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      if (finder(x, y)) continue
-      if (parseInt(h[(y * n + x) % h.length], 16) % 2) cells.push(<rect key={x + '-' + y} x={x} y={y} width="1" height="1" />)
+      if (modules.get(y, x)) cells.push(<rect key={x + '-' + y} x={x} y={y} width="1" height="1" />)
     }
   }
-  const eye = (x, y) => (
-    <g key={'e' + x + y}>
-      <rect x={x} y={y} width="7" height="7" />
-      <rect x={x + 1} y={y + 1} width="5" height="5" fill="#fff" />
-      <rect x={x + 2} y={y + 2} width="3" height="3" />
-    </g>
-  )
   return (
-    <svg className="qr" viewBox={`-1 -1 ${n + 2} ${n + 2}`} width={size} height={size} role="img" aria-label="QR">
-      <rect x="-1" y="-1" width={n + 2} height={n + 2} fill="#fff" />
-      <g fill="#0f2421">{cells}{eye(0, 0)}{eye(n - 7, 0)}{eye(0, n - 7)}</g>
+    <svg className="qr" viewBox={`-2 -2 ${n + 4} ${n + 4}`} width={size} height={size} role="img" aria-label={label} shapeRendering="crispEdges">
+      <rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" />
+      <g fill="#0f2421">{cells}</g>
     </svg>
   )
 }
+
+// Alamat publik halaman lencana travel, untuk QR di brosur
+export const badgeUrl = (ppiuId) => `${window.location.origin}/ppiu/${ppiuId}`
 
 export function Toasts({ items }) {
   return (
