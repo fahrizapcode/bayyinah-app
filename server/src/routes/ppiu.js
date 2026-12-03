@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { config, today } from '../config.js'
 import { requireRole } from '../auth.js'
 import { getGroup, getPpiu, groupFromRow, membersOf, recomputeBadge } from '../domain.js'
-import { createGroup, HttpError, sendStatusLink, uploadProof } from '../services.js'
+import { addDeposit, createGroup, HttpError, sendStatusLink, uploadProof } from '../services.js'
 import { sha256Hex } from '../records.js'
 import { statusPayload } from './pilgrim.js'
 import { body, h } from './util.js'
@@ -50,6 +50,8 @@ export default function ppiuRoutes(db) {
     const input = body(req, z.object({
       name: z.string().min(3), depart: z.string().date(), return: z.string().date(), airline: z.string().min(2), flight: z.string().optional(),
       hotelMakkah: z.string().min(2), hotelMadinah: z.string().min(2),
+      price: z.number().int().min(0).max(1_000_000_000).default(0),
+      nights: z.object({ makkah: z.number().int().min(1).max(30), madinah: z.number().int().min(1).max(30) }).default({ makkah: 5, madinah: 3 }),
       thresholds: z.object({ ticket: z.number().int().min(10).max(180), hotel: z.number().int().min(10).max(180) }),
       members: z.array(z.object({ name: z.string().min(2), phone: z.string().min(9) })).min(1, 'Add at least one pilgrim'),
     }).refine((v) => v.return > v.depart, { message: 'Return date must be after departure', path: ['return'] }))
@@ -70,6 +72,26 @@ export default function ppiuRoutes(db) {
 
     const file = req.file && { path: req.file.path, originalName: req.file.originalname, sha256: sha256Hex(fs.readFileSync(req.file.path)) }
     return uploadProof(db, req.user.ppiuId, group.id, { ...input.data, file })
+  }))
+
+  // multipart/form-data: amount (rupiah), paidOn (YYYY-MM-DD), file (bukti transfer/kuitansi, wajib)
+  r.post('/pilgrims/:id/deposits', upload.single('file'), h((req, res) => {
+    const input = z.object({
+      amount: z.coerce.number().int().min(1, 'Enter the deposit amount').max(1_000_000_000),
+      paidOn: z.string().date().refine((d) => d <= today(), 'The deposit date cannot be in the future'),
+    }).safeParse(req.body)
+    if (!req.file) throw new HttpError(400, 'Attach the transfer receipt into the escrow account')
+    try {
+      if (!input.success) throw new HttpError(400, input.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '))
+      const file = { path: req.file.path, originalName: req.file.originalname, sha256: sha256Hex(fs.readFileSync(req.file.path)) }
+      const out = addDeposit(db, req.user.ppiuId, req.params.id, { ...input.data, file })
+      res.status(201)
+      return out
+    } catch (err) {
+      // Setoran tidak tercatat: jangan tinggalkan file yatim di server
+      fs.rmSync(req.file.path, { force: true })
+      throw err
+    }
   }))
 
   r.post('/pilgrims/:id/send-link', h((req) => sendStatusLink(db, req.user.ppiuId, req.params.id)))

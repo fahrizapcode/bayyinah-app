@@ -168,11 +168,19 @@ Kontrak: [contracts/contracts/BayyinahRegistry.sol](contracts/contracts/Bayyinah
 | `POST /api/ppiu/groups` | PPIU | Buat grup keberangkatan |
 | `GET /api/ppiu/groups/:id` | PPIU | Detail grup dan jamaah |
 | `POST /api/ppiu/groups/:id/proofs` | PPIU | Unggah bukti (multipart; kontrak hotel wajib berupa file) |
+| `POST /api/ppiu/pilgrims/:id/deposits` | PPIU | Catat setoran jamaah (multipart; bukti transfer wajib, total tidak boleh melebihi harga paket) |
 | `POST /api/ppiu/pilgrims/:id/send-link` | PPIU | Kirim tautan status lewat WhatsApp |
 | `GET /api/verifier/queue` | verifikator | Antrean bukti yang menunggu dicek |
 | `POST /api/verifier/review` | verifikator | Setujui atau tolak bukti |
 | `GET /api/verifier/audit` | verifikator | Jejak verifikasi |
+| `GET /api/verifier/proofs/:pilgrimId/:type/file`, `/deposits/:id/file` | verifikator | Buka file bukti atau kuitansi setoran (setiap pembukaan dicatat) |
+| `GET /api/verifier/file-access` | verifikator | Log siapa membuka file milik jamaah siapa |
+| `GET /api/verifier/reports`, `POST /api/verifier/reports/:id` | verifikator | Laporan data salah dari jamaah, tandai selesai atau data sudah benar |
 | `GET /api/verifier/batches`, `POST /api/verifier/batches/anchor` | verifikator | Lihat batch on-chain, tulis batch sekarang |
+
+## Peringatan batas waktu
+
+Setiap `DEADLINE_CHECK_MINUTES` (default 60 menit, juga saat server start), server mencari bukti yang batas waktunya sudah lewat tapi belum ada atau ditolak. Untuk setiap bukti itu: status **terlambat** dicatat (ikut batch on-chain dan tampil di linimasa jamaah), jamaah dan keluarganya dikirimi peringatan WhatsApp, travel menerima ringkasan per grup, dan lencana dihitung ulang. Setiap bukti hanya diperingatkan sekali sampai travel mengunggahnya ulang.
 
 ## Tes
 
@@ -184,7 +192,7 @@ Menjalankan tes API backend (selalu mode lokal) dan tes smart contract.
 
 ## Yang masih tiruan di versi ini
 
-- **WhatsApp:** pesan (OTP, tautan status, notifikasi) disimpan di tabel `outbox` dan ditulis ke log server, belum dikirim sungguhan.
+- **WhatsApp:** pesan (OTP, tautan status, notifikasi setoran, peringatan terlambat) disimpan di tabel `outbox` dan ditulis ke log server, belum dikirim sungguhan.
 - **Cek ke maskapai dan Nusuk:** kolom "Di sumber" di konsol verifikator masih terisi otomatis. Di pilot, verifikator mengeceknya manual sesuai PRD.
 - **Impor Excel daftar jamaah** belum ada.
 - **Mode demo** (`DEMO_MODE=true`) mengirim kode OTP dan 2FA di respons API. Set `false` di produksi, beserta `JWT_SECRET` dan `PSEUDONYM_SALT` yang acak.

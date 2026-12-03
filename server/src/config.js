@@ -16,6 +16,8 @@ export const config = {
   // Mengunci tanggal "hari ini" (hanya untuk tes); kosong = tanggal asli
   demoToday: env.DEMO_TODAY || '',
   anchorIntervalMinutes: Number(env.ANCHOR_INTERVAL_MINUTES || 60),
+  // Seberapa sering bukti yang lewat batas waktu dicek untuk dikirimi peringatan
+  deadlineCheckMinutes: Number(env.DEADLINE_CHECK_MINUTES || 60),
   chain: {
     rpcUrl: env.RPC_URL || '',
     privateKey: env.ANCHOR_PRIVATE_KEY || '',

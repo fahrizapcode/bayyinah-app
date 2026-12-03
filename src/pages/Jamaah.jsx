@@ -311,6 +311,7 @@ function StatusView({ data, onChange, editable }) {
                         {e.status === 'deadline' && <>{tr('Batas bukti', 'Proof due')}: {pick(PROOF_LABEL[e.type])}</>}
                         {e.status === 'uploaded' && <>{pick(PROOF_LABEL[e.type])} {tr('diunggah travel', 'uploaded by agency')}</>}
                         {(e.status === 'verified' || e.status === 'rejected') && <>{pick(PROOF_LABEL[e.type])}: {pick(STATUS_LABEL[e.status]).toLowerCase()}</>}
+                        {e.status === 'late' && <>{pick(PROOF_LABEL[e.type])}: {tr('lewat batas waktu, peringatan dikirim', 'past its deadline, warning sent')}</>}
                       </b>
                       <small>{e.at.includes('T') ? fmtDateTime(e.at) : fmtDate(e.at)}</small>
                     </div>
@@ -329,9 +330,20 @@ function StatusView({ data, onChange, editable }) {
             <h2>{tr('Setoran', 'Payments')}</h2>
             <div className="money">
               <b>{fmtMoney(p.paid)}</b>
-              <span>{tr('dari', 'of')} {fmtMoney(g.price)}</span>
+              {g.price > 0 && <span>{tr('dari', 'of')} {fmtMoney(g.price)}</span>}
             </div>
-            <Progress value={p.paid} total={g.price} tone="gold" />
+            {g.price > 0 ? <Progress value={p.paid} total={g.price} tone="gold" /> : <p className="muted small">{tr('Travel belum mengisi harga paket.', 'The agency has not entered the package price yet.')}</p>}
+            {p.deposits?.length > 0 ? (
+              <ul className="depositlist">
+                {p.deposits.map((d) => (
+                  <li key={d.id}>
+                    <span>{fmtDate(d.paidOn)}</span>
+                    <b>{fmtMoney(d.amount)}</b>
+                    <button className="hashbtn" onClick={() => setRecordHash({ hash: d.hash })} title={tr('Cek keaslian', 'Verify record')}><HashLine hash={d.hash} /></button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="muted small">{tr('Belum ada setoran yang dicatat travel.', 'The agency has not recorded any deposit yet.')}</p>}
             <p className="muted small">{tr('Dari bukti setoran ke rekening penampungan PPIU. Bayyinah tidak menerima atau menyimpan uang Anda.', "From deposit receipts into the agency's escrow account. Bayyinah never receives or holds your money.")}</p>
           </section>
 

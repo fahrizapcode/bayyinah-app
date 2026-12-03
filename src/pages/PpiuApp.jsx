@@ -138,7 +138,7 @@ export function GroupNew() {
   const navigate = useNavigate()
   const [members, setMembers] = useState([{ name: '', phone: '' }])
   // Batas H-60 (tiket) dan H-45 (hotel) adalah nilai bawaan aturan, bisa diubah per grup
-  const [form, setForm] = useState({ name: '', depart: '', ret: '', airline: '', flight: '', makkah: '', madinah: '', ticket: 60, hotel: 45 })
+  const [form, setForm] = useState({ name: '', depart: '', ret: '', airline: '', flight: '', makkah: '', madinah: '', nMakkah: 5, nMadinah: 3, price: '', ticket: 60, hotel: 45 })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
@@ -153,6 +153,8 @@ export function GroupNew() {
         body: {
           name: form.name, depart: form.depart, return: form.ret, airline: form.airline, flight: form.flight,
           hotelMakkah: form.makkah, hotelMadinah: form.madinah,
+          nights: { makkah: +form.nMakkah, madinah: +form.nMadinah },
+          price: +String(form.price).replace(/\D/g, '') || 0,
           thresholds: { ticket: +form.ticket, hotel: +form.hotel },
           members: members.filter((m) => m.name.trim()),
         },
@@ -186,6 +188,12 @@ export function GroupNew() {
             <label className="field"><span>{tr('Hotel Makkah', 'Makkah hotel')}</span><input id="g-makkah" required placeholder={tr('Nama hotel di Makkah', 'Hotel name in Makkah')} value={form.makkah} onChange={set('makkah')} /></label>
             <label className="field"><span>{tr('Hotel Madinah', 'Madinah hotel')}</span><input id="g-madinah" required placeholder={tr('Nama hotel di Madinah', 'Hotel name in Madinah')} value={form.madinah} onChange={set('madinah')} /></label>
           </div>
+          <div className="row3">
+            <label className="field"><span>{tr('Malam di Makkah', 'Nights in Makkah')}</span><input id="g-n-makkah" type="number" min="1" max="30" required value={form.nMakkah} onChange={set('nMakkah')} /></label>
+            <label className="field"><span>{tr('Malam di Madinah', 'Nights in Madinah')}</span><input id="g-n-madinah" type="number" min="1" max="30" required value={form.nMadinah} onChange={set('nMadinah')} /></label>
+            <label className="field"><span>{tr('Harga paket per jamaah (Rp)', 'Package price per pilgrim (IDR)')}</span><input id="g-price" inputMode="numeric" required placeholder="32900000" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value.replace(/\D/g, '') })} /></label>
+          </div>
+          <p className="muted small">{tr('Harga paket dipakai untuk menampilkan setoran jamaah dibanding total yang harus dibayar.', "The package price is used to show each pilgrim's deposits against the total due.")}</p>
         </section>
 
         <section className="panel">
@@ -227,11 +235,12 @@ export function GroupNew() {
 /* ---------- Detail grup ---------- */
 export function GroupDetail() {
   const { id } = useParams()
-  const { tr, pick, fmtDate } = useLang()
+  const { tr, pick, fmtDate, fmtMoney } = useLang()
   const { toast } = useStore()
   const res = useResource(() => api('/ppiu/groups/' + id, { auth: 'staff' }), [id])
   const [upload, setUpload] = useState(null) // { pilgrimIds, type }
   const [share, setShare] = useState(null)
+  const [deposit, setDeposit] = useState(null)
 
   if (res.error?.status === 404) return <div className="appage"><p>{tr('Grup tidak ditemukan.', 'Group not found.')}</p><Link to="/mitra">{tr('Kembali', 'Back')}</Link></div>
   if (!res.data) return <div className="appage"><LoadState res={res} /></div>
@@ -281,6 +290,7 @@ export function GroupDetail() {
               <tr>
                 <th>{tr('Nama sesuai paspor', 'Name as in passport')}</th>
                 {PROOF_TYPES.map((t) => <th key={t}>{pick(PROOF_LABEL[t])}</th>)}
+                <th>{tr('Setoran', 'Deposits')}</th>
                 <th aria-label="aksi" />
               </tr>
             </thead>
@@ -299,6 +309,12 @@ export function GroupDetail() {
                     )
                   })}
                   <td className="nowrap">
+                    <button className="cellbtn" disabled={g.completed} onClick={() => setDeposit(m)} title={tr('Catat setoran', 'Record a deposit')}>
+                      <b>{fmtMoney(m.paid)}</b>
+                      {g.price > 0 && <small className="muted block">{Math.round((m.paid / g.price) * 100)}% {tr('dari', 'of')} {fmtMoney(g.price)}</small>}
+                    </button>
+                  </td>
+                  <td className="nowrap">
                     <button className="iconbtn" onClick={() => setShare(m)} aria-label={tr('Kirim tautan WhatsApp', 'Send WhatsApp link')}><Icon name="whatsapp" size={18} /></button>
                     <Link className="iconbtn" to={'/mitra/jamaah/' + m.id} aria-label={tr('Lihat sebagai jamaah', 'View as pilgrim')}><Icon name="arrow" size={18} /></Link>
                   </td>
@@ -314,6 +330,15 @@ export function GroupDetail() {
           onDone={(n) => {
             toast(tr(`${n} bukti masuk antrean verifikasi`, `${n} proof(s) added to the verification queue`))
             setUpload(null)
+            res.reload()
+          }} />
+      )}
+
+      {deposit && (
+        <DepositModal group={g} pilgrim={deposit} onClose={() => setDeposit(null)}
+          onDone={(out) => {
+            toast(tr(`Setoran dicatat. Total ${fmtMoney(out.paid)}`, `Deposit recorded. Total ${fmtMoney(out.paid)}`))
+            setDeposit(null)
             res.reload()
           }} />
       )}
@@ -425,6 +450,62 @@ function UploadModal({ group, members, init, onClose, onDone }) {
         <p className="muted small"><Icon name="lock" size={14} /> {tr('File disimpan di server. Hanya sidik digitalnya (SHA-256) yang ikut dicatat on-chain.', 'Files are stored on the server. Only their fingerprint (SHA-256) is recorded on-chain.')}</p>
         {error && <p className="formerror" role="alert">{error}</p>}
         <PillButton type="submit" icon="upload" disabled={ids.length === 0 || busy}>{busy ? tr('Mengunggah…', 'Uploading…') : tr('Kirim untuk dicek', 'Send for checking')}</PillButton>
+      </form>
+    </Modal>
+  )
+}
+
+function DepositModal({ group, pilgrim, onClose, onDone }) {
+  const { tr, fmtMoney, fmtDate } = useLang()
+  const [amount, setAmount] = useState('')
+  const [paidOn, setPaidOn] = useState(TODAY)
+  const [file, setFile] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const left = group.price > 0 ? group.price - pilgrim.paid : null
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!file) return setError(tr('Lampirkan bukti transfer ke rekening penampungan.', 'Attach the transfer receipt into the escrow account.'))
+    setBusy(true)
+    setError('')
+    const form = new FormData()
+    form.append('amount', amount)
+    form.append('paidOn', paidOn)
+    form.append('file', file)
+    try {
+      onDone(await api(`/ppiu/pilgrims/${pilgrim.id}/deposits`, { method: 'POST', auth: 'staff', form }))
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={tr('Catat setoran', 'Record a deposit')} onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <p className="muted">
+          <b>{pilgrim.passportName}</b> · {tr('sudah tercatat', 'recorded so far')} {fmtMoney(pilgrim.paid)}
+          {left !== null && <> {tr('dari', 'of')} {fmtMoney(group.price)} ({tr('sisa', 'remaining')} {fmtMoney(left)})</>}
+        </p>
+        {pilgrim.deposits?.length > 0 && (
+          <ul className="depositlist">
+            {pilgrim.deposits.map((d) => <li key={d.id}><span>{fmtDate(d.paidOn)}</span><b>{fmtMoney(d.amount)}</b></li>)}
+          </ul>
+        )}
+        <div className="row2">
+          <label className="field"><span>{tr('Jumlah (Rp)', 'Amount (IDR)')}</span><input id="dep-amount" inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="5000000" /></label>
+          <label className="field"><span>{tr('Tanggal setor', 'Deposit date')}</span><input id="dep-date" type="date" required max={TODAY} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>
+        </div>
+        <label className="drop">
+          <input id="dep-file" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files[0] || null); setError('') }} />
+          <Icon name="upload" size={28} />
+          <b>{file ? file.name : tr('Pilih bukti transfer atau kuitansi', 'Choose the transfer receipt')}</b>
+          <small>{tr('Ke rekening penampungan PPIU di Bank Penerima Setoran. PDF atau foto, maksimal 10 MB.', "Into the agency's escrow account at the receiving bank. PDF or photo, up to 10 MB.")}</small>
+        </label>
+        <p className="muted small"><Icon name="lock" size={14} /> {tr('Bayyinah tidak menerima uang. Jamaah dan keluarganya mendapat pesan WhatsApp, dan sidik digital bukti ikut dicatat on-chain.', 'Bayyinah never receives money. The pilgrim and family get a WhatsApp message, and the receipt fingerprint is recorded on-chain.')}</p>
+        {error && <p className="formerror" role="alert">{error}</p>}
+        <PillButton type="submit" icon="check" disabled={busy || !amount}>{busy ? tr('Menyimpan…', 'Saving…') : tr('Simpan setoran', 'Save deposit')}</PillButton>
       </form>
     </Modal>
   )

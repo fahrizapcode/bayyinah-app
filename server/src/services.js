@@ -2,9 +2,9 @@ import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { authenticator } from 'otplib'
 import { json, tx } from './db.js'
-import { nowStamp } from './config.js'
+import { nowStamp, today } from './config.js'
 import { createRecord, pseudonymOf, sha256Hex } from './records.js'
-import { PROOF_TYPES, getGroup, getPpiu, recomputeBadge, maskPhone, setBadge } from './domain.js'
+import { PROOF_TYPES, effectiveStatus, getGroup, getPpiu, groupFromRow, membersOf, recomputeBadge, maskPhone, setBadge } from './domain.js'
 import { REJECT_REASONS, STATUS_LABEL, PROOF_LABEL } from '../../src/lib/data.js'
 
 export class HttpError extends Error {
@@ -27,12 +27,12 @@ export function recordProofEvent(db, { pilgrimId, groupId, type, status, content
   return hash
 }
 
-function notify(db, phone, message) {
+export function notify(db, phone, message) {
   db.prepare('INSERT INTO outbox (to_phone, message, created_at) VALUES (?, ?, ?)').run(phone, message, new Date().toISOString())
   console.info(`[whatsapp] → ${maskPhone(phone)}: ${message}`)
 }
 
-function notifyPilgrimAndFamily(db, pilgrimId, message) {
+export function notifyPilgrimAndFamily(db, pilgrimId, message) {
   const p = db.prepare('SELECT phone FROM pilgrims WHERE id = ?').get(pilgrimId)
   notify(db, p.phone, message)
   for (const f of db.prepare('SELECT phone FROM family WHERE pilgrim_id = ?').all(pilgrimId)) notify(db, f.phone, message)
@@ -49,7 +49,7 @@ export function createGroup(db, ppiuId, input) {
     db.prepare(`INSERT INTO groups (id, ppiu_id, name_json, depart, return_date, airline, flight, pnr, hotel_makkah, hotel_madinah, nights_json, price, thresholds_json)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       id, ppiuId, json.str({ id: input.name, en: input.name }), input.depart, input.return, input.airline, input.flight || '', '',
-      input.hotelMakkah, input.hotelMadinah, json.str(input.nights || { makkah: 5, madinah: 3 }), input.price || 0,
+      input.hotelMakkah, input.hotelMadinah, json.str(input.nights), input.price,
       json.str({ ticket: input.thresholds.ticket, makkah: input.thresholds.hotel, madinah: input.thresholds.hotel, visa: 10 })
     )
     input.members.forEach((m, i) => {
@@ -77,7 +77,7 @@ export function uploadProof(db, ppiuId, groupId, { type, pilgrimIds, ref, file }
     for (const pid of pilgrimIds) {
       const hash = recordProofEvent(db, { pilgrimId: pid, groupId, type, status: 'uploaded', contentHash, byLabel: 'PPIU', at })
       db.prepare(`UPDATE proofs SET status = 'checking', ref_json = ?, uploaded_at = ?, checked_at = NULL, verifier = NULL, reason_json = NULL,
-        file_name = ?, file_path = ?, content_hash = ?, record_hash = ? WHERE pilgrim_id = ? AND type = ?`)
+        file_name = ?, file_path = ?, content_hash = ?, record_hash = ?, late_notified_at = NULL WHERE pilgrim_id = ? AND type = ?`)
         .run(json.str(ref), at, file?.originalName || null, file?.path || null, contentHash, hash, pid, type)
     }
   })
@@ -90,6 +90,68 @@ export function sendStatusLink(db, ppiuId, pilgrimId) {
   const message = `Assalamu'alaikum ${p.name}. Status tiket, hotel, dan visa umrah Anda bisa dicek di bayyinah.id/s/${p.token}. Kode masuk dikirim terpisah.`
   notify(db, p.phone, message)
   return { sent: true, to: maskPhone(p.phone), message }
+}
+
+const rupiah = (n) => 'Rp' + Number(n).toLocaleString('id-ID')
+
+// PPIU mencatat satu setoran jamaah ke rekening penampungan, dengan bukti transfer/kuitansi.
+// Bayyinah tidak menerima uangnya; hanya hash bukti dan jumlahnya yang dicatat.
+export function addDeposit(db, ppiuId, pilgrimId, { amount, paidOn, file }) {
+  const p = db.prepare('SELECT p.*, g.ppiu_id, g.price, g.return_date FROM pilgrims p JOIN groups g ON g.id = p.group_id WHERE p.id = ?').get(pilgrimId)
+  if (!p || p.ppiu_id !== ppiuId) throw new HttpError(404, 'Pilgrim not found')
+  if (p.price > 0 && p.paid + amount > p.price) {
+    throw new HttpError(400, `Total deposits would exceed the package price (${rupiah(p.price)}). Already recorded: ${rupiah(p.paid)}`)
+  }
+  const at = nowStamp()
+  const out = tx(db, () => {
+    const hash = createRecord(db, 'deposit', { pilgrim: pseudonymOf(pilgrimId), group: p.group_id, amount, paidOn, content: file.sha256 }, at)
+    const id = Number(db.prepare(`INSERT INTO deposits (pilgrim_id, amount, paid_on, file_name, file_path, content_hash, record_hash, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(pilgrimId, amount, paidOn, file.originalName, file.path, file.sha256, hash, at).lastInsertRowid)
+    db.prepare('UPDATE pilgrims SET paid = paid + ? WHERE id = ?').run(amount, pilgrimId)
+    return { id, hash, paid: p.paid + amount, price: p.price }
+  })
+  notifyPilgrimAndFamily(db, pilgrimId, `Setoran ${rupiah(amount)} tanggal ${paidOn} sudah dicatat. Total setoran Anda ${rupiah(out.paid)}${out.price ? ` dari ${rupiah(out.price)}` : ''}.`)
+  return out
+}
+
+/* ---------- Peringatan batas waktu ---------- */
+
+// Mencari bukti yang batas waktunya sudah lewat tapi belum ada (atau ditolak), lalu:
+// mencatat status "terlambat" (ikut batch on-chain), mengabari jamaah + keluarga + PPIU, dan menghitung ulang lencana.
+// Setiap bukti hanya diperingatkan sekali sampai PPIU mengunggah ulang.
+export function checkDeadlines(db) {
+  const at = nowStamp()
+  const groups = db.prepare('SELECT * FROM groups WHERE return_date >= ?').all(today()).map(groupFromRow)
+  const touched = new Set()
+  let warned = 0
+  for (const g of groups) {
+    const lateTypes = new Set()
+    for (const m of membersOf(db, g.id)) {
+      for (const type of PROOF_TYPES) {
+        if (effectiveStatus(m.proofs[type], g, type) !== 'late') continue
+        const row = db.prepare('SELECT late_notified_at FROM proofs WHERE pilgrim_id = ? AND type = ?').get(m.id, type)
+        if (row.late_notified_at) continue
+        tx(db, () => {
+          recordProofEvent(db, { pilgrimId: m.id, groupId: g.id, type, status: 'late', contentHash: null, byLabel: 'Bayyinah', at })
+          db.prepare('UPDATE proofs SET late_notified_at = ? WHERE pilgrim_id = ? AND type = ?').run(at, m.id, type)
+        })
+        notifyPilgrimAndFamily(db, m.id,
+          `Peringatan Bayyinah: ${PROOF_LABEL[type].id} untuk ${m.name} belum ada sampai batas waktunya (H-${g.thresholds[type]}, keberangkatan ${g.depart}). Tanyakan langsung ke travel Anda.`)
+        lateTypes.add(type)
+        warned++
+      }
+    }
+    if (lateTypes.size) {
+      touched.add(g.ppiuId)
+      const ppiu = db.prepare('SELECT phone FROM ppius WHERE id = ?').get(g.ppiuId)
+      if (ppiu?.phone) {
+        const labels = [...lateTypes].map((t) => PROOF_LABEL[t].id).join(', ')
+        notify(db, ppiu.phone, `Bayyinah: grup ${g.id} melewati batas waktu untuk ${labels}. Jamaah dan keluarganya sudah diberi tahu. Unggah buktinya secepatnya agar lencana kembali.`)
+      }
+    }
+  }
+  for (const ppiuId of touched) recomputeBadge(db, ppiuId)
+  return { warned, ppius: touched.size }
 }
 
 /* ---------- Verifikator ---------- */
@@ -129,6 +191,31 @@ export function addFamily(db, pilgrimId, { name, phone, relation }) {
 
 export function addReport(db, pilgrimId, { part, text }) {
   db.prepare('INSERT INTO reports (pilgrim_id, part, text, created_at) VALUES (?, ?, ?, ?)').run(pilgrimId, part, text, new Date().toISOString())
+}
+
+// Laporan jamaah untuk konsol verifikator: yang masih terbuka dulu, lalu yang terakhir ditutup
+export function listReports(db) {
+  return db.prepare(`SELECT r.*, p.name AS pilgrim_name, p.passport_name, p.token, p.group_id, g.ppiu_id, pp.name AS ppiu_name
+    FROM reports r JOIN pilgrims p ON p.id = r.pilgrim_id JOIN groups g ON g.id = p.group_id JOIN ppius pp ON pp.id = g.ppiu_id
+    ORDER BY r.status = 'open' DESC, CASE WHEN r.status = 'open' THEN r.created_at END ASC, r.resolved_at DESC
+    LIMIT 100`).all().map((r) => ({
+    id: r.id, pilgrimId: r.pilgrim_id, pilgrimName: r.passport_name, token: r.token, groupId: r.group_id,
+    ppiuId: r.ppiu_id, ppiuName: r.ppiu_name, part: r.part, text: r.text, createdAt: r.created_at,
+    status: r.status, resolvedAt: r.resolved_at, resolvedBy: r.resolved_by, note: r.note,
+  }))
+}
+
+export function resolveReport(db, verifier, id, { status, note }) {
+  const r = db.prepare('SELECT * FROM reports WHERE id = ?').get(id)
+  if (!r) throw new HttpError(404, 'Report not found')
+  if (r.status !== 'open') throw new HttpError(409, 'This report has already been handled')
+  db.prepare('UPDATE reports SET status = ?, resolved_at = ?, resolved_by = ?, note = ? WHERE id = ?')
+    .run(status, new Date().toISOString(), verifier.displayName, note || null, id)
+  const p = db.prepare('SELECT phone FROM pilgrims WHERE id = ?').get(r.pilgrim_id)
+  notify(db, p.phone, status === 'resolved'
+    ? `Laporan Anda ke Bayyinah sudah ditindaklanjuti.${note ? ' ' + note : ''}`
+    : `Laporan Anda ke Bayyinah sudah dicek dan datanya sesuai sumber.${note ? ' ' + note : ''}`)
+  return { id, status }
 }
 
 /* ---------- Pendaftaran PPIU ---------- */

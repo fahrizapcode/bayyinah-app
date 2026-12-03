@@ -65,3 +65,20 @@ export function useResource(loader, deps) {
   useEffect(reload, deps)
   return { ...state, reload, setData: (data) => setState({ data, error: null, loading: false }) }
 }
+
+// Mengambil file terlindungi (bukti, kuitansi) dengan sesi staf, lalu mengembalikan URL lokal untuk ditampilkan
+export async function apiFile(path) {
+  const token = loadSession().staff?.token
+  let res
+  try {
+    res = await fetch('/api' + path, { headers: token ? { authorization: 'Bearer ' + token } : {} })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the Bayyinah server. Make sure it is running on port 4000.')
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, data.error || `Request failed (${res.status})`)
+  }
+  const blob = await res.blob()
+  return { url: URL.createObjectURL(blob), type: blob.type }
+}

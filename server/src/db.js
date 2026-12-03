@@ -137,6 +137,29 @@ CREATE TABLE IF NOT EXISTS reports (
   text TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+-- Bukti setoran ke rekening penampungan PPIU. Bayyinah hanya mencatat, tidak memegang uang.
+CREATE TABLE IF NOT EXISTS deposits (
+  id INTEGER PRIMARY KEY,
+  pilgrim_id TEXT NOT NULL REFERENCES pilgrims(id),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  paid_on TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  file_path TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  record_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+-- Setiap kali file bukti atau setoran dibuka (kebutuhan keamanan PRD)
+CREATE TABLE IF NOT EXISTS file_access (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL,
+  user_id INTEGER,
+  user_label TEXT NOT NULL,
+  role TEXT NOT NULL,
+  pilgrim_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  ref TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY,
   to_phone TEXT NOT NULL,
@@ -153,7 +176,24 @@ export function openDb(file) {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;')
   db.exec(SCHEMA)
+  migrate(db)
   return db
+}
+
+// Kolom yang ditambahkan setelah versi awal. Database lama ikut diperbarui tanpa kehilangan data.
+const COLUMNS = {
+  // Kapan peringatan "terlambat" terakhir dikirim; dikosongkan lagi saat bukti diunggah ulang
+  proofs: { late_notified_at: 'TEXT' },
+  reports: { status: "TEXT NOT NULL DEFAULT 'open'", resolved_at: 'TEXT', resolved_by: 'TEXT', note: 'TEXT' },
+}
+
+function migrate(db) {
+  for (const [table, cols] of Object.entries(COLUMNS)) {
+    const have = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name))
+    for (const [name, type] of Object.entries(cols)) {
+      if (!have.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`)
+    }
+  }
 }
 
 // Menjalankan fn di dalam satu transaksi
