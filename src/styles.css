@@ -334,7 +334,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .timeline__item:last-child::before { display: none; }
 .timeline__dot { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 3px solid var(--wait); margin-top: 1px; position: relative; z-index: 1; }
 .timeline__item--verified .timeline__dot { border-color: var(--ok); background: var(--ok); }
-.timeline__item--rejected .timeline__dot, .timeline__item--revoked .timeline__dot { border-color: var(--bad); }
+.timeline__item--rejected .timeline__dot, .timeline__item--late .timeline__dot, .timeline__item--revoked .timeline__dot { border-color: var(--bad); }
 .timeline__item--uploaded .timeline__dot { border-color: var(--info); }
 .timeline__item--attention .timeline__dot { border-color: var(--warn); }
 .timeline__item--depart .timeline__dot { border-color: var(--gold-600); background: var(--gold); }
@@ -409,6 +409,13 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .statusgrid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; align-items: start; }
 .money b { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .money span { color: var(--muted); margin-left: 6px; }
+.depositlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.depositlist li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); }
+.depositlist li > span { color: var(--muted); min-width: 7.5em; }
+.depositlist li > b { flex: 1; }
+.fileview { display: block; width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.fileview--doc { height: 70vh; }
+.reporttext { min-width: 14em; max-width: 32em; white-space: pre-wrap; }
 .family { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .family li { display: flex; gap: 12px; align-items: center; }
 .family li > div { flex: 1; }
@@ -486,7 +493,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .badgepanel__qr { display: grid; justify-items: center; gap: 6px; flex: none; }
 .badgepanel__qr small { font-size: 12px; opacity: .7; }
 
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .kpis > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px 18px; display: grid; gap: 2px; }
 .kpis span { font-size: 13px; color: var(--muted); font-weight: 600; }
 .kpis b { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

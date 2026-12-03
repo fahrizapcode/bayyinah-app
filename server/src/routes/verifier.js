@@ -5,8 +5,8 @@ import { requireRole } from '../auth.js'
 import { anchorPending } from '../anchor.js'
 import { chainInfo, explorerTx } from '../chain.js'
 import { getGroup, getPpiu, pilgrimFromRow } from '../domain.js'
-import { listRegistrations, reviewProof, reviewRegistration } from '../services.js'
-import { body, h } from './util.js'
+import { HttpError, listRegistrations, listReports, resolveReport, reviewProof, reviewRegistration } from '../services.js'
+import { body, h, sendStoredFile } from './util.js'
 
 export default function verifierRoutes(db) {
   const r = Router()
@@ -34,6 +34,32 @@ export default function verifierRoutes(db) {
       reason: json.parse(a.reason_json), by: a.by_label, hash: a.record_hash,
     }))
   ))
+
+  /* --- File bukti & setoran (setiap pembukaan dicatat) --- */
+  r.get('/proofs/:pilgrimId/:type/file', h((req, res) => {
+    const p = db.prepare('SELECT * FROM proofs WHERE pilgrim_id = ? AND type = ?').get(req.params.pilgrimId, req.params.type)
+    if (!p?.file_path) throw new HttpError(404, 'This proof has no file')
+    return sendStoredFile(db, req, res, { filePath: p.file_path, fileName: p.file_name, pilgrimId: p.pilgrim_id, kind: 'proof', ref: p.type })
+  }))
+
+  r.get('/deposits/:id/file', h((req, res) => {
+    const d = db.prepare('SELECT * FROM deposits WHERE id = ?').get(req.params.id)
+    if (!d) throw new HttpError(404, 'Deposit not found')
+    return sendStoredFile(db, req, res, { filePath: d.file_path, fileName: d.file_name, pilgrimId: d.pilgrim_id, kind: 'deposit', ref: d.id })
+  }))
+
+  r.get('/file-access', h(() =>
+    db.prepare('SELECT * FROM file_access ORDER BY id DESC LIMIT 100').all().map((a) => ({
+      at: a.at, by: a.user_label, role: a.role, pilgrimId: a.pilgrim_id, kind: a.kind, ref: a.ref,
+    }))
+  ))
+
+  /* --- Laporan dari jamaah --- */
+  r.get('/reports', h(() => listReports(db)))
+  r.post('/reports/:id', h((req) => {
+    const input = body(req, z.object({ status: z.enum(['resolved', 'dismissed']), note: z.string().max(300).optional() }))
+    return resolveReport(db, { displayName: req.user.name }, Number(req.params.id), input)
+  }))
 
   /* --- Pendaftaran travel --- */
   r.get('/registrations', h(() => listRegistrations(db)))

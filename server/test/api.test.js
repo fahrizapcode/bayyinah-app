@@ -205,3 +205,120 @@ test('a batch left pending by an interrupted process is released and re-anchored
   assert.equal(result.batch.status, 'local')
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM records WHERE batch_id = ?').get(result.batch.id).n, 3)
 })
+
+/* ---------- Setoran, laporan jamaah, file bukti, peringatan terlambat ---------- */
+
+const { checkDeadlines, uploadProof } = await import('../src/services.js')
+
+// Aplikasi terpisah supaya tes yang mengubah data tidak saling memengaruhi
+async function freshApp() {
+  const created = demoApp()
+  const login = async (email) => {
+    const a = await request(created.app).post('/api/auth/login').send({ email, password: 'contoh-demo' }).expect(200)
+    const b = await request(created.app).post('/api/auth/2fa').send({ challenge: a.body.challenge, code: a.body.demoCode }).expect(200)
+    return 'Bearer ' + b.body.token
+  }
+  const pilgrim = async (code) => {
+    const otp = await request(created.app).post('/api/pilgrim/otp').send({ code }).expect(200)
+    const s = await request(created.app).post('/api/pilgrim/session').send({ code, otp: otp.body.demoCode }).expect(200)
+    return 'Bearer ' + s.body.token
+  }
+  return { ...created, ppiu: await login('admin@alhijrah-wisata.co.id'), verifier: await login('verifikator@bayyinah.id'), pilgrim }
+}
+
+test('group keeps its package price and nights; deposits need a receipt and add up to the price', async () => {
+  const { app: a, db, ppiu, pilgrim } = await freshApp()
+  const g = await request(a).post('/api/ppiu/groups').set('authorization', ppiu).send({
+    name: 'Umrah Maret', depart: '2027-03-10', return: '2027-03-19', airline: 'Saudia', flight: 'SV 817',
+    hotelMakkah: 'Hotel A', hotelMadinah: 'Hotel B', price: 30000000, nights: { makkah: 6, madinah: 3 },
+    thresholds: { ticket: 60, hotel: 45 }, members: [{ name: 'Rina Marlina', phone: '081245560912' }],
+  }).expect(201)
+  assert.equal(g.body.price, 30000000)
+  assert.deepEqual(g.body.nights, { makkah: 6, madinah: 3 })
+
+  const detail = await request(a).get('/api/ppiu/groups/' + g.body.id).set('authorization', ppiu).expect(200)
+  const rina = detail.body.members[0]
+  const url = `/api/ppiu/pilgrims/${rina.id}/deposits`
+  const receipt = () => [Buffer.from('%PDF-1.4 receipt'), { filename: 'transfer.pdf', contentType: 'application/pdf' }]
+
+  await request(a).post(url).set('authorization', ppiu).field('amount', '5000000').field('paidOn', '2026-10-20').expect(400)
+  await request(a).post(url).set('authorization', ppiu).field('amount', '5000000').field('paidOn', '2026-12-31').attach('file', ...receipt()).expect(400)
+  await request(a).post(url).set('authorization', ppiu).field('amount', '40000000').field('paidOn', '2026-10-20').attach('file', ...receipt()).expect(400)
+  const dep = await request(a).post(url).set('authorization', ppiu).field('amount', '5000000').field('paidOn', '2026-10-20').attach('file', ...receipt()).expect(201)
+  assert.equal(dep.body.paid, 5000000)
+  assert.equal(db.prepare("SELECT kind FROM records WHERE hash = ?").get(dep.body.hash).kind, 'deposit')
+
+  const me = await request(a).get('/api/pilgrim/me').set('authorization', await pilgrim(rina.token)).expect(200)
+  assert.equal(me.body.pilgrim.paid, 5000000)
+  assert.equal(me.body.group.price, 30000000)
+  assert.equal(me.body.pilgrim.deposits.length, 1)
+  assert.ok(db.prepare('SELECT message FROM outbox').all().some((o) => o.message.includes('Rp5.000.000')))
+
+  // PPIU lain tidak bisa mencatat setoran untuk jamaah travel ini
+  await request(a).post('/api/ppiu/pilgrims/darman/deposits').set('authorization', ppiu).field('amount', '1000').field('paidOn', '2026-10-20').attach('file', ...receipt()).expect(404)
+})
+
+test('pilgrim reports reach the verifier console and can be resolved once', async () => {
+  const { app: a, db, ppiu, verifier, pilgrim } = await freshApp()
+  await request(a).post('/api/pilgrim/me/reports').set('authorization', await pilgrim('siti')).send({ part: 'ticket', text: 'Nama di tiket salah eja' }).expect(201)
+  await request(a).get('/api/verifier/reports').set('authorization', ppiu).expect(403)
+
+  const list = await request(a).get('/api/verifier/reports').set('authorization', verifier).expect(200)
+  const rep = list.body.find((r) => r.text === 'Nama di tiket salah eja')
+  assert.equal(rep.status, 'open')
+  assert.equal(rep.ppiuName.length > 0, true)
+
+  await request(a).post('/api/verifier/reports/' + rep.id).set('authorization', verifier).send({ status: 'resolved' }).expect(200)
+  await request(a).post('/api/verifier/reports/' + rep.id).set('authorization', verifier).send({ status: 'dismissed' }).expect(409)
+  const after = await request(a).get('/api/verifier/reports').set('authorization', verifier).expect(200)
+  assert.equal(after.body.find((r) => r.id === rep.id).status, 'resolved')
+  assert.ok(db.prepare('SELECT message FROM outbox').all().some((o) => o.message.includes('ditindaklanjuti')))
+})
+
+test('verifier can open an uploaded proof file and every opening is logged', async () => {
+  const { app: a, db, ppiu, verifier } = await freshApp()
+  const content = '%PDF-1.4 hotel contract ' + Date.now()
+  await request(a).post('/api/ppiu/groups/G-2701/proofs').set('authorization', ppiu)
+    .field('type', 'madinah').field('pilgrimIds', JSON.stringify(['zahra'])).field('ref', JSON.stringify({ id: 'Hotel · 3 malam', en: 'Hotel · 3 nights' }))
+    .attach('file', Buffer.from(content), { filename: 'kontrak-madinah.pdf', contentType: 'application/pdf' })
+    .expect(200)
+
+  const url = '/api/verifier/proofs/zahra/madinah/file'
+  await request(a).get(url).set('authorization', ppiu).expect(403)
+  const file = await request(a).get(url).set('authorization', verifier).buffer(true).parse((res, cb) => {
+    const chunks = []
+    res.on('data', (c) => chunks.push(c))
+    res.on('end', () => cb(null, Buffer.concat(chunks)))
+  }).expect(200)
+  assert.equal(file.headers['content-type'], 'application/pdf')
+  assert.equal(file.body.toString(), content)
+
+  const log = db.prepare('SELECT * FROM file_access').all()
+  assert.equal(log.length, 1)
+  assert.equal(log[0].pilgrim_id, 'zahra')
+  assert.equal(log[0].role, 'verifier')
+
+  // Bukti tanpa file (tiket) tidak punya file untuk dibuka
+  await request(a).get('/api/verifier/proofs/siti/ticket/file').set('authorization', verifier).expect(404)
+})
+
+test('overdue proofs are warned once on WhatsApp and recorded as late', async () => {
+  const { db } = await freshApp()
+  const first = checkDeadlines(db)
+  assert.ok(first.warned > 0, 'the demo data has overdue proofs')
+  const late = db.prepare("SELECT * FROM events WHERE status = 'late'").all()
+  assert.equal(late.length, first.warned)
+  for (const e of late) assert.ok(db.prepare('SELECT 1 FROM records WHERE hash = ?').get(e.record_hash), 'late status must be recorded for the chain')
+  assert.ok(db.prepare('SELECT message FROM outbox').all().some((o) => o.message.startsWith('Peringatan Bayyinah')))
+
+  // Tidak diperingatkan dua kali untuk bukti yang sama
+  assert.equal(checkDeadlines(db).warned, 0)
+
+  // Unggah ulang mengosongkan tanda peringatan; kalau ditolak lagi setelah batas lewat, diperingatkan lagi
+  const e = late[0]
+  uploadProof(db, 'barokah-mulia', 'G-B1120', { type: e.type, pilgrimIds: [e.pilgrim_id], ref: 'Kontrak baru', file: null })
+  assert.equal(db.prepare('SELECT late_notified_at FROM proofs WHERE pilgrim_id = ? AND type = ?').get(e.pilgrim_id, e.type).late_notified_at, null)
+  assert.equal(checkDeadlines(db).warned, 0, 'a proof being checked is not late')
+  db.prepare("UPDATE proofs SET status = 'rejected' WHERE pilgrim_id = ? AND type = ?").run(e.pilgrim_id, e.type)
+  assert.equal(checkDeadlines(db).warned, 1)
+})

@@ -75,9 +75,12 @@ export function pilgrimFromRow(db, r, { fullPhone = false } = {}) {
   const family = db.prepare('SELECT * FROM family WHERE pilgrim_id = ? ORDER BY id').all(r.id).map((f) => ({
     name: f.name, relation: json.parse(f.relation_json), phone: maskPhone(f.phone),
   }))
+  const deposits = db.prepare('SELECT * FROM deposits WHERE pilgrim_id = ? ORDER BY paid_on, id').all(r.id).map((d) => ({
+    id: d.id, amount: d.amount, paidOn: d.paid_on, fileName: d.file_name, hash: d.record_hash, at: d.created_at,
+  }))
   return {
     id: r.id, token: r.token, name: r.name, passportName: r.passport_name,
-    phone: fullPhone ? r.phone : maskPhone(r.phone), groupId: r.group_id, paid: r.paid, family, proofs, events,
+    phone: fullPhone ? r.phone : maskPhone(r.phone), groupId: r.group_id, paid: r.paid, deposits, family, proofs, events,
   }
 }
 

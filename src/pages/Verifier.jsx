@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { HashLine, LoadState, PillButton, StatusPill } from '../components/ui'
+import { HashLine, LoadState, Modal, PillButton, StatusPill } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, deadlineOf, daysBetween } from '../lib/store'
-import { api, useResource } from '../lib/api'
+import { api, apiFile, useResource } from '../lib/api'
 import { PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, REJECT_REASONS, TODAY } from '../lib/data'
 
 export default function Verifier() {
@@ -14,6 +14,8 @@ export default function Verifier() {
   const auditRes = useResource(() => api('/verifier/audit', { auth: 'staff' }), [])
   const batchRes = useResource(() => api('/verifier/batches', { auth: 'staff' }), [])
   const regRes = useResource(() => api('/verifier/registrations', { auth: 'staff' }), [])
+  const reportRes = useResource(() => api('/verifier/reports', { auth: 'staff' }), [])
+  const [viewing, setViewing] = useState(null) // { path, name }
   const [filter, setFilter] = useState('all')
   const [selKey, setSelKey] = useState(null)
   const [rejecting, setRejecting] = useState(false)
@@ -60,6 +62,23 @@ export default function Verifier() {
     }
   }
 
+  const handleReport = async (rep, status) => {
+    setBusy(true)
+    try {
+      await api('/verifier/reports/' + rep.id, { method: 'POST', auth: 'staff', body: { status } })
+      toast(status === 'resolved'
+        ? tr('Laporan ditandai selesai. Jamaah diberi tahu lewat WhatsApp.', 'Report marked resolved. The pilgrim was notified on WhatsApp.')
+        : tr('Laporan ditutup: data sesuai sumber.', 'Report closed: data matches the source.'))
+      reportRes.reload()
+    } catch (err) {
+      toast(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const openReports = (reportRes.data || []).filter((r) => r.status === 'open')
+
   const anchorNow = async () => {
     setBusy(true)
     try {
@@ -88,6 +107,7 @@ export default function Verifier() {
         <div><span>{tr('Di antrean', 'In queue')}</span><b>{queue.length}</b><small>{tr('semua jenis', 'all types')}</small></div>
         <div className={queue.some((q) => ageHours(q) > 48) ? 'kpi--warn' : ''}><span>{tr('Lewat 48 jam', 'Over 48 hours')}</span><b>{queue.filter((q) => ageHours(q) > 48).length}</b><small>{tr('perlu diprioritaskan', 'prioritise these')}</small></div>
         <div><span>{tr('Keputusan terakhir', 'Recent decisions')}</span><b>{audit.length}</b><small>{audit.filter((a) => a.status === 'rejected').length} {tr('ditolak', 'rejected')}</small></div>
+        <div className={openReports.length ? 'kpi--warn' : ''}><span>{tr('Laporan jamaah', 'Pilgrim reports')}</span><b>{openReports.length}</b><small>{tr('belum ditangani', 'not handled yet')}</small></div>
         <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
       </div>
 
@@ -110,6 +130,34 @@ export default function Verifier() {
                     <td className="rowactions">
                       <PillButton icon="check" disabled={busy} onClick={() => reviewRegistration(reg, true)}>{tr('Setujui', 'Approve')}</PillButton>
                       <button className="linkbtn" disabled={busy} onClick={() => reviewRegistration(reg, false)}>{tr('Tolak', 'Reject')}</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {openReports.length > 0 && (
+        <section className="panel">
+          <div className="panel__head">
+            <h2>{tr('Laporan dari jamaah', 'Reports from pilgrims')} ({openReports.length})</h2>
+            <p className="muted small">{tr('Jamaah melihat data yang tidak cocok. Cek ke sumbernya; kalau salah, minta travel mengunggah ulang buktinya.', 'A pilgrim spotted mismatched data. Check the source; if it is wrong, ask the agency to re-upload the proof.')}</p>
+          </div>
+          <div className="tablewrap">
+            <table className="table">
+              <thead><tr><th>{tr('Masuk', 'Received')}</th><th>{tr('Jamaah', 'Pilgrim')}</th><th>{tr('Bagian', 'Part')}</th><th>{tr('Laporan', 'Report')}</th><th /></tr></thead>
+              <tbody>
+                {openReports.map((rep) => (
+                  <tr key={rep.id}>
+                    <td className="nowrap">{fmtDateTime(rep.createdAt)}</td>
+                    <td><b>{rep.pilgrimName}</b><small className="muted block">{rep.ppiuName} · {rep.groupId} · {rep.token}</small></td>
+                    <td>{PROOF_LABEL[rep.part] ? pick(PROOF_LABEL[rep.part]) : tr('Lainnya', 'Other')}</td>
+                    <td className="reporttext">{rep.text}</td>
+                    <td className="rowactions">
+                      <PillButton icon="check" disabled={busy} onClick={() => handleReport(rep, 'resolved')}>{tr('Selesai', 'Resolved')}</PillButton>
+                      <button className="linkbtn" disabled={busy} onClick={() => handleReport(rep, 'dismissed')}>{tr('Data sudah benar', 'Data is correct')}</button>
                     </td>
                   </tr>
                 ))}
@@ -177,7 +225,16 @@ export default function Verifier() {
 
               <dl className="kv">
                 <dt>{tr('Diunggah', 'Uploaded')}</dt><dd>{fmtDateTime(sel.proof.uploadedAt)} · PPIU</dd>
-                {sel.proof.fileName && <><dt>File</dt><dd>{sel.proof.fileName}</dd></>}
+                {sel.proof.fileName && (
+                  <>
+                    <dt>File</dt>
+                    <dd>
+                      <button className="linkbtn" onClick={() => setViewing({ path: `/verifier/proofs/${sel.pilgrim.id}/${sel.type}/file`, name: sel.proof.fileName })}>
+                        <Icon name="eye" size={14} /> {sel.proof.fileName}
+                      </button>
+                    </dd>
+                  </>
+                )}
                 <dt>{tr('Batas bukti', 'Proof due')}</dt><dd>{fmtDate(deadlineOf(sel.group, sel.type))} (H-{sel.group.thresholds[sel.type]}, {daysBetween(TODAY, deadlineOf(sel.group, sel.type))} {tr('hari lagi', 'days left')})</dd>
                 <dt>{tr('Hash catatan', 'Record hash')}</dt><dd><HashLine hash={sel.proof.hash} /></dd>
               </dl>
@@ -240,6 +297,8 @@ export default function Verifier() {
         </LoadState>
       </section>
 
+      {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
+
       <section className="panel">
         <h2>{tr('Jejak verifikasi', 'Verification trail')}</h2>
         <p className="muted small">{tr('Siapa memutuskan apa dan kapan. Setiap baris juga tercatat on-chain.', 'Who decided what, and when. Every row is also recorded on-chain.')}</p>
@@ -264,6 +323,44 @@ export default function Verifier() {
         )}
       </section>
     </div>
+  )
+}
+
+// Menampilkan file bukti di dalam konsol. Setiap pembukaan dicatat di server.
+function FileViewer({ file, onClose }) {
+  const { tr } = useLang()
+  const [state, setState] = useState({ loading: true })
+
+  useEffect(() => {
+    let url
+    let alive = true
+    apiFile(file.path)
+      .then((f) => {
+        url = f.url
+        if (alive) setState({ ...f })
+        else URL.revokeObjectURL(f.url)
+      })
+      .catch((error) => alive && setState({ error }))
+    return () => {
+      alive = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [file.path])
+
+  return (
+    <Modal title={file.name} onClose={onClose} wide>
+      {state.loading && <p className="muted">{tr('Memuat file…', 'Loading file…')}</p>}
+      {state.error && <p className="formerror" role="alert">{state.error.message}</p>}
+      {state.url && (state.type.startsWith('image/')
+        ? <img className="fileview" src={state.url} alt={file.name} />
+        : <iframe className="fileview fileview--doc" src={state.url} title={file.name} />)}
+      {state.url && (
+        <p className="muted small">
+          <Icon name="lock" size={14} /> {tr('Pembukaan file ini tercatat di log akses.', 'Opening this file is recorded in the access log.')}{' '}
+          <a href={state.url} download={file.name}>{tr('Unduh', 'Download')}</a>
+        </p>
+      )}
+    </Modal>
   )
 }
 
