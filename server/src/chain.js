@@ -25,20 +25,50 @@ export function chainEnabled() {
   return Boolean(c.rpcUrl && c.privateKey && c.registryAddress)
 }
 
+// Batas tunggu RPC supaya node yang mati atau macet tidak menggantung permintaan API
+const RPC_TIMEOUT_MS = 5000
+
+function withTimeout(promise, ms = RPC_TIMEOUT_MS) {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(`RPC did not answer within ${ms / 1000}s`), { code: 'TIMEOUT' })), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
 async function getClient() {
   if (client) return client
   const provider = new JsonRpcProvider(config.chain.rpcUrl)
+  let network
+  try {
+    network = await withTimeout(provider.getNetwork())
+  } catch (err) {
+    // Hentikan provider supaya tidak terus mencoba di latar belakang
+    provider.destroy()
+    throw err
+  }
   const wallet = new Wallet(config.chain.privateKey, provider)
   const contract = new Contract(config.chain.registryAddress, ABI, wallet)
-  const { chainId } = await provider.getNetwork()
-  client = { provider, wallet, contract, chainId: Number(chainId) }
+  client = { provider, wallet, contract, chainId: Number(network.chainId) }
   return client
 }
 
+// Endpoint chainInfo bersifat publik, dan URL RPC hosting sering memuat API key:
+// tampilkan kode errornya saja, bukan pesan lengkap yang bisa memuat URL.
+const errorText = (err) => String(err?.code || 'UNKNOWN_ERROR')
+
+// mode: 'local' (chain belum dikonfigurasi), 'onchain', atau 'unreachable'
+// (dikonfigurasi tapi node RPC tidak menjawab, misalnya Hardhat belum dijalankan)
 export async function chainInfo() {
   if (!chainEnabled()) return { mode: 'local', network: null, chainId: null, registry: null, explorer: null }
-  const c = await getClient()
-  return { mode: 'onchain', network: NETWORKS[c.chainId] || `chain ${c.chainId}`, chainId: c.chainId, registry: config.chain.registryAddress, anchorer: c.wallet.address, explorer: EXPLORERS[c.chainId] || null }
+  try {
+    const c = await getClient()
+    // Pastikan node masih hidup, bukan hanya pernah terhubung (Hardhat bisa dimatikan kapan saja)
+    await withTimeout(c.provider.getBlockNumber())
+    return { mode: 'onchain', network: NETWORKS[c.chainId] || `chain ${c.chainId}`, chainId: c.chainId, registry: config.chain.registryAddress, anchorer: c.wallet.address, explorer: EXPLORERS[c.chainId] || null }
+  } catch (err) {
+    return { mode: 'unreachable', network: null, chainId: null, registry: config.chain.registryAddress, explorer: null, error: errorText(err) }
+  }
 }
 
 export const explorerTx = (chainId, txHash) => (EXPLORERS[chainId] && txHash ? `${EXPLORERS[chainId]}/tx/${txHash}` : null)

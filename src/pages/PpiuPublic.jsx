@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { BadgeChip, Disclaimer, HashLine, LoadState, Progress, QRCode, badgeUrl } from '../components/ui'
 import { useLang } from '../lib/i18n'
-import { effectiveStatus, daysBetween } from '../lib/store'
+import { effectiveStatus, departLabel } from '../lib/store'
 import { api, useResource } from '../lib/api'
 import { BADGE_RULE, PROOF_TYPES, TODAY } from '../lib/data'
 
@@ -77,7 +77,7 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
                 <div className="grouprow__head">
                   <div>
                     <h3>{pick(g.name)}</h3>
-                    <p>{fmtDate(g.depart)} · {g.airline} · {g.members.length} {tr('jamaah', 'pilgrims')} · H-{daysBetween(TODAY, g.depart)}</p>
+                    <p>{fmtDate(g.depart)} · {g.airline} · {g.members.length} {tr('jamaah', 'pilgrims')} · {departLabel(g, tr)}</p>
                   </div>
                   {late > 0 && <span className="status status--late"><Icon name="alert" size={14} />{late} {tr('terlambat', 'overdue')}</span>}
                 </div>

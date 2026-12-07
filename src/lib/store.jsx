@@ -18,6 +18,21 @@ export function deadlineOf(group, type) {
   return addDays(group.depart, -group.thresholds[type])
 }
 
+// Hitung mundur keberangkatan grup: "H-12", lalu "Berangkat hari ini", "Sudah berangkat", "Selesai"
+export function departLabel(group, tr) {
+  if (group.completed) return tr('Selesai', 'Completed')
+  const d = daysBetween(TODAY, group.depart)
+  if (d > 0) return 'H-' + d
+  return d === 0 ? tr('Berangkat hari ini', 'Departs today') : tr('Sudah berangkat', 'Departed')
+}
+
+// Sisa hari menuju batas waktu, atau berapa hari sudah lewat
+export function daysLeftText(days, tr) {
+  if (days > 0) return tr(`${days} hari lagi`, `${days} days left`)
+  if (days === 0) return tr('hari ini', 'today')
+  return tr(`lewat ${-days} hari`, `${-days} days overdue`)
+}
+
 // Sama dengan aturan di server/src/domain.js: bukti yang belum ada atau ditolak setelah batasnya lewat jadi "Terlambat"
 export function effectiveStatus(proof, group, type) {
   if ((proof.status === 'waiting' || proof.status === 'rejected') && !group.completed) {

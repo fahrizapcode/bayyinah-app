@@ -322,3 +322,49 @@ test('overdue proofs are warned once on WhatsApp and recorded as late', async ()
   db.prepare("UPDATE proofs SET status = 'rejected' WHERE pilgrim_id = ? AND type = ?").run(e.pilgrim_id, e.type)
   assert.equal(checkDeadlines(db).warned, 1)
 })
+
+test('a configured but unreachable chain is reported, not a server error, and records stay pending', async () => {
+  const { config } = await import('../src/config.js')
+  const { anchorPending } = await import('../src/anchor.js')
+  const { createRecord } = await import('../src/records.js')
+  const quiet = { info() {}, warn() {}, error() {} }
+  const f = await freshApp()
+
+  // Satu batch yang sudah di chain (diatur langsung), lalu satu catatan baru yang menunggu
+  await anchorPending(f.db, quiet)
+  const anchoredHash = f.db.prepare('SELECT hash FROM records LIMIT 1').get().hash
+  f.db.prepare("UPDATE batches SET status = 'anchored', chain_id = 31337, chain_batch_id = 1").run()
+  createRecord(f.db, 'test', { note: 'waiting for the chain' }, '2026-10-25T12:00')
+
+  const saved = { ...config.chain }
+  // Port 1 menolak koneksi, seperti Hardhat yang belum dijalankan.
+  // Kunci privat ini adalah akun #0 bawaan Hardhat yang publik, bukan rahasia.
+  Object.assign(config.chain, {
+    rpcUrl: 'http://127.0.0.1:1',
+    privateKey: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
+    registryAddress: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+  })
+  try {
+    const health = await request(f.app).get('/api/health').expect(200)
+    assert.equal(health.body.chain.mode, 'unreachable')
+    assert.ok(!JSON.stringify(health.body).includes('127.0.0.1'), 'RPC URL is not exposed')
+
+    const batches = await request(f.app).get('/api/verifier/batches').set('Authorization', f.verifier).expect(200)
+    assert.equal(batches.body.chain.mode, 'unreachable')
+    assert.equal(batches.body.pending, 1)
+
+    const result = await anchorPending(f.db, quiet)
+    assert.equal(result.skipped, 'chain unreachable')
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM batches WHERE status = 'failed'").get().n, 0)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM records WHERE batch_id IS NULL').get().n, 1)
+
+    // Cek keaslian tetap jalan: cocok dengan Merkle root, kontraknya saja yang belum bisa dicek
+    const rec = await request(f.app).get('/api/records/' + anchoredHash).expect(200)
+    assert.equal(rec.body.status, 'anchored')
+    assert.equal(rec.body.matchesRoot, true)
+    assert.equal(rec.body.onChain, null)
+    assert.equal(rec.body.chain.mode, 'unreachable')
+  } finally {
+    Object.assign(config.chain, saved)
+  }
+})

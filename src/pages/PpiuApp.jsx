@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Icon, { PROOF_ICON, STATUS_ICON } from '../components/Icon'
 import { BadgeChip, LoadState, Modal, PillButton, Progress, QRCode, StatusPill, badgeUrl } from '../components/ui'
 import { useLang } from '../lib/i18n'
-import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
+import { useStore, effectiveStatus, deadlineOf, daysBetween, departLabel } from '../lib/store'
 import { api, useResource } from '../lib/api'
 import { PROOF_LABEL, PROOF_TYPES, TODAY } from '../lib/data'
 
@@ -104,7 +104,7 @@ function DashboardBody({ ppiu: me, groups: gs }) {
                 return (
                   <tr key={g.id}>
                     <td><Link to={'/mitra/grup/' + g.id} className="strong">{pick(g.name)}</Link><small className="muted block">{g.id} · {g.airline}</small></td>
-                    <td>{fmtDate(g.depart)}<small className="muted block">{g.completed ? tr('Selesai', 'Completed') : 'H-' + daysBetween(TODAY, g.depart)}</small></td>
+                    <td>{fmtDate(g.depart)}<small className="muted block">{departLabel(g, tr)}</small></td>
                     <td>{g.members.length}</td>
                     <td className="cellprogress"><Progress value={s.verified} total={s.total} tone={s.late ? 'amber' : 'green'} /><small className="muted">{s.verified}/{s.total}</small></td>
                     <td>

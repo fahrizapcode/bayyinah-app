@@ -1,6 +1,6 @@
 import { json, tx } from './db.js'
 import { buildTree } from './merkle.js'
-import { anchorRoot, chainEnabled, findBatchByRoot, pushBadge } from './chain.js'
+import { anchorRoot, chainEnabled, chainInfo, findBatchByRoot, pushBadge } from './chain.js'
 import { BADGE_CODE, getPpiu, ppiuChainId } from './domain.js'
 
 let running = false
@@ -11,6 +11,14 @@ export async function anchorPending(db, log = console) {
   if (running) return { skipped: 'already running' }
   running = true
   try {
+    // Chain dikonfigurasi tapi node tidak menjawab: catatan tetap menunggu, tidak dibuat batch gagal
+    if (chainEnabled()) {
+      const info = await chainInfo()
+      if (info.mode !== 'onchain') {
+        log.warn?.(`[anchor] skipped: chain unreachable (${info.error}), records stay pending`)
+        return { skipped: 'chain unreachable', error: info.error, batch: null, badges: 0 }
+      }
+    }
     const result = { batch: null, badges: 0 }
     await recoverInterrupted(db, log)
     const pending = db.prepare('SELECT hash FROM records WHERE batch_id IS NULL ORDER BY created_at, rowid').all()
