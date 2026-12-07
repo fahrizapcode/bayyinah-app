@@ -242,7 +242,12 @@ function StatusView({ data, onChange, editable }) {
           {late > 0 ? (
             <>
               <h2>{tr(`${late} bukti terlambat`, `${late} ${late > 1 ? 'proofs' : 'proof'} overdue`)}</h2>
-              <p>{tr('Travel belum mengunggah bukti sampai batas waktunya. Tanyakan langsung ke travel Anda. Kami juga sudah memberi tahu keluarga Anda.', 'Your agency has not uploaded proof by the deadline. Ask your agency directly. We have also notified your family.')}</p>
+              <p>
+                {tr('Travel belum mengunggah bukti sampai batas waktunya. Tanyakan langsung ke travel Anda.', 'Your agency has not uploaded proof by the deadline. Ask your agency directly.')}{' '}
+                {p.family.length > 0
+                  ? tr('Kami juga sudah memberi tahu keluarga Anda.', 'We have also notified your family.')
+                  : tr('Tambahkan keluarga di bawah agar mereka ikut mendapat kabar.', 'Add family members below so they get updates too.')}
+              </p>
             </>
           ) : verified === 4 ? (
             <>
@@ -259,7 +264,7 @@ function StatusView({ data, onChange, editable }) {
         <div className="summary__depart">
           <Icon name="calendar" size={20} />
           <div>
-            <b>{left > 0 ? tr(`${left} hari lagi`, `${left} days to go`) : tr('Sudah berangkat', 'Departed')}</b>
+            <b>{left > 0 ? tr(`${left} hari lagi`, `${left} days to go`) : left === 0 ? tr('Berangkat hari ini', 'Departs today') : tr('Sudah berangkat', 'Departed')}</b>
             <span>{tr('Berangkat', 'Departs')} {fmtDate(g.depart, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
           </div>
         </div>
@@ -402,12 +407,15 @@ function RecordModal({ hash, type, onClose }) {
               <dt>Hash</dt><dd><code className="hashfull">{r.hash}</code></dd>
               {r.batch && <><dt>Batch</dt><dd>#{r.batch.chainBatchId ?? r.batch.id} · {r.batch.count} {tr('catatan', 'records')} · {tr('bukti Merkle', 'Merkle proof')} {r.proof.length} {tr('langkah', 'steps')}</dd></>}
               {r.batch && <><dt>Merkle root</dt><dd><code className="hashfull">{r.batch.root}</code></dd></>}
-              <dt>{tr('Jaringan', 'Network')}</dt><dd>{r.chain?.network || tr('Mode lokal (belum dikirim ke Arbitrum)', 'Local mode (not sent to Arbitrum yet)')}</dd>
+              <dt>{tr('Jaringan', 'Network')}</dt><dd>{r.chain?.network || (r.chain?.mode === 'unreachable'
+                ? tr('Node blockchain sedang tidak terhubung', 'The blockchain node is not reachable right now')
+                : tr('Mode lokal (belum dikirim ke Arbitrum)', 'Local mode (not sent to Arbitrum yet)'))}</dd>
             </dl>
             {r.status === 'pending' && <div className="okline okline--wait"><Icon name="clock" size={18} />{tr('Menunggu batch berikutnya untuk ditulis ke blockchain', 'Waiting for the next batch to be written on-chain')}</div>}
             {r.status === 'local' && r.matchesRoot && <div className="okline"><Icon name="check" size={18} stroke={2.4} />{tr('Cocok dengan Merkle root batch', 'Matches the batch Merkle root')}</div>}
             {r.status === 'anchored' && r.onChain === true && <div className="okline"><Icon name="check" size={18} stroke={2.4} />{tr(`Dicek langsung ke kontrak di ${r.chain.network}: cocok`, `Checked directly against the contract on ${r.chain.network}: match`)}</div>}
-            {r.status === 'anchored' && r.onChain === false && <div className="okline okline--bad"><Icon name="alert" size={18} />{tr('Tidak cocok dengan catatan on-chain', 'Does not match the on-chain record')}</div>}
+            {r.status === 'anchored' && r.onChain == null && r.matchesRoot && <div className="okline okline--wait"><Icon name="clock" size={18} />{tr('Cocok dengan Merkle root batch. Kontrak tidak bisa dicek sekarang, coba lagi nanti.', 'Matches the batch Merkle root. The contract cannot be checked right now, try again later.')}</div>}
+            {r.status === 'anchored' && r.onChain === false &&<div className="okline okline--bad"><Icon name="alert" size={18} />{tr('Tidak cocok dengan catatan on-chain', 'Does not match the on-chain record')}</div>}
             <p className="muted small">{tr('Data pribadi Anda tidak pernah ditulis ke blockchain. Yang tercatat hanya hash dan ID samaran.', 'Your personal data is never written to the blockchain. Only hashes and a pseudonymous ID are recorded.')}</p>
             {r.txUrl && <a className="btn btn--outline" href={r.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={16} />{tr('Buka di Arbiscan', 'Open on Arbiscan')}</a>}
           </>

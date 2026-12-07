@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
 import { HashLine, LoadState, Modal, PillButton, StatusPill } from '../components/ui'
 import { useLang } from '../lib/i18n'
-import { useStore, deadlineOf, daysBetween } from '../lib/store'
+import { useStore, deadlineOf, daysBetween, daysLeftText } from '../lib/store'
 import { api, apiFile, useResource } from '../lib/api'
 import { PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, REJECT_REASONS, TODAY } from '../lib/data'
 
@@ -83,7 +83,8 @@ export default function Verifier() {
     setBusy(true)
     try {
       const r = await api('/verifier/batches/anchor', { method: 'POST', auth: 'staff' })
-      if (!r.batch) toast(tr('Tidak ada catatan baru untuk ditulis', 'No new records to write'))
+      if (r.skipped === 'chain unreachable') toast(tr('Node blockchain tidak terhubung. Catatan tetap menunggu dan akan ditulis begitu node aktif lagi.', 'The blockchain node is not reachable. Records stay pending and will be written once it is back.'))
+      else if (!r.batch) toast(tr('Tidak ada catatan baru untuk ditulis', 'No new records to write'))
       else if (r.batch.status === 'failed') toast(tr('Gagal menulis ke chain: ', 'Failed to write on-chain: ') + r.batch.error)
       else toast(tr(`Batch #${r.batch.id} berisi ${r.batch.count} catatan sudah ditulis`, `Batch #${r.batch.id} with ${r.batch.count} records written`))
       batchRes.reload()
@@ -108,7 +109,7 @@ export default function Verifier() {
         <div className={queue.some((q) => ageHours(q) > 48) ? 'kpi--warn' : ''}><span>{tr('Lewat 48 jam', 'Over 48 hours')}</span><b>{queue.filter((q) => ageHours(q) > 48).length}</b><small>{tr('perlu diprioritaskan', 'prioritise these')}</small></div>
         <div><span>{tr('Keputusan terakhir', 'Recent decisions')}</span><b>{audit.length}</b><small>{audit.filter((a) => a.status === 'rejected').length} {tr('ditolak', 'rejected')}</small></div>
         <div className={openReports.length ? 'kpi--warn' : ''}><span>{tr('Laporan jamaah', 'Pilgrim reports')}</span><b>{openReports.length}</b><small>{tr('belum ditangani', 'not handled yet')}</small></div>
-        <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
+        <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.mode === 'unreachable' ? tr('chain tidak terhubung', 'chain unreachable') : batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
       </div>
 
       {regRes.data?.length > 0 && (
@@ -235,7 +236,7 @@ export default function Verifier() {
                     </dd>
                   </>
                 )}
-                <dt>{tr('Batas bukti', 'Proof due')}</dt><dd>{fmtDate(deadlineOf(sel.group, sel.type))} (H-{sel.group.thresholds[sel.type]}, {daysBetween(TODAY, deadlineOf(sel.group, sel.type))} {tr('hari lagi', 'days left')})</dd>
+                <dt>{tr('Batas bukti', 'Proof due')}</dt><dd>{fmtDate(deadlineOf(sel.group, sel.type))} (H-{sel.group.thresholds[sel.type]}, {daysLeftText(daysBetween(TODAY, deadlineOf(sel.group, sel.type)), tr)})</dd>
                 <dt>{tr('Hash catatan', 'Record hash')}</dt><dd><HashLine hash={sel.proof.hash} /></dd>
               </dl>
 
@@ -270,6 +271,8 @@ export default function Verifier() {
             <p className="muted small">
               {batchRes.data?.chain.mode === 'onchain'
                 ? tr(`Catatan dikumpulkan menjadi satu Merkle root dan ditulis ke kontrak di ${batchRes.data.chain.network}.`, `Records are batched into one Merkle root and written to the contract on ${batchRes.data.chain.network}.`)
+                : batchRes.data?.chain.mode === 'unreachable'
+                ? tr(`Node blockchain di RPC_URL tidak menjawab (${batchRes.data.chain.error}). Catatan baru menunggu dan ditulis begitu node aktif lagi. Untuk Hardhat lokal, jalankan node dan deploy kontraknya dulu.`, `The blockchain node at RPC_URL is not answering (${batchRes.data.chain.error}). New records wait and are written once it is back. For local Hardhat, start the node and deploy the contract first.`)
                 : tr('Mode lokal: batch dibuat dan bisa dicek, tapi belum dikirim ke Arbitrum. Isi RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS di server/.env untuk mengaktifkan.', 'Local mode: batches are built and verifiable but not sent to Arbitrum. Set RPC_URL, ANCHOR_PRIVATE_KEY, and REGISTRY_ADDRESS in server/.env to enable it.')}
             </p>
           </div>
