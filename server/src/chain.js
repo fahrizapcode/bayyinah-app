@@ -11,15 +11,17 @@ const ABI = [
 ]
 
 const EXPLORERS = {
+  8453: 'https://basescan.org',
+  84532: 'https://sepolia.basescan.org',
   42161: 'https://arbiscan.io',
   421614: 'https://sepolia.arbiscan.io',
 }
-const NETWORKS = { 42161: 'Arbitrum One', 421614: 'Arbitrum Sepolia', 31337: 'Hardhat (local)' }
+const NETWORKS = { 8453: 'Base', 84532: 'Base Sepolia', 42161: 'Arbitrum One', 421614: 'Arbitrum Sepolia', 31337: 'Hardhat (local)' }
 
 let client = null
 
 // Tanpa RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS, server berjalan dalam mode lokal:
-// batch tetap dibuat dan bisa dicek, tapi tidak dikirim ke Arbitrum.
+// batch tetap dibuat dan bisa dicek, tapi tidak dikirim ke blockchain.
 export function chainEnabled() {
   const c = config.chain
   return Boolean(c.rpcUrl && c.privateKey && c.registryAddress)

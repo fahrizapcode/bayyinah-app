@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS events (
   reason_json TEXT,
   record_hash TEXT NOT NULL
 );
--- Catatan yang di-hash lalu dikumpulkan ke batch Merkle dan ditulis ke Arbitrum
+-- Catatan yang di-hash lalu dikumpulkan ke batch Merkle dan ditulis ke blockchain
 CREATE TABLE IF NOT EXISTS records (
   hash TEXT PRIMARY KEY,
   kind TEXT NOT NULL,

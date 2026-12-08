@@ -273,7 +273,7 @@ export default function Verifier() {
                 ? tr(`Catatan dikumpulkan menjadi satu Merkle root dan ditulis ke kontrak di ${batchRes.data.chain.network}.`, `Records are batched into one Merkle root and written to the contract on ${batchRes.data.chain.network}.`)
                 : batchRes.data?.chain.mode === 'unreachable'
                 ? tr(`Node blockchain di RPC_URL tidak menjawab (${batchRes.data.chain.error}). Catatan baru menunggu dan ditulis begitu node aktif lagi. Untuk Hardhat lokal, jalankan node dan deploy kontraknya dulu.`, `The blockchain node at RPC_URL is not answering (${batchRes.data.chain.error}). New records wait and are written once it is back. For local Hardhat, start the node and deploy the contract first.`)
-                : tr('Mode lokal: batch dibuat dan bisa dicek, tapi belum dikirim ke Arbitrum. Isi RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS di server/.env untuk mengaktifkan.', 'Local mode: batches are built and verifiable but not sent to Arbitrum. Set RPC_URL, ANCHOR_PRIVATE_KEY, and REGISTRY_ADDRESS in server/.env to enable it.')}
+                : tr('Mode lokal: batch dibuat dan bisa dicek, tapi belum dikirim ke blockchain. Isi RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS di server/.env untuk mengaktifkan.', 'Local mode: batches are built and verifiable but not sent to the blockchain. Set RPC_URL, ANCHOR_PRIVATE_KEY, and REGISTRY_ADDRESS in server/.env to enable it.')}
             </p>
           </div>
           <button className="btn btn--outline" onClick={anchorNow} disabled={busy || !batchRes.data?.pending}><Icon name="layers" size={16} />{tr('Tulis batch sekarang', 'Write batch now')}</button>
@@ -290,7 +290,7 @@ export default function Verifier() {
                       <td>{b.count}</td>
                       <td><HashLine hash={b.root} /></td>
                       <td><span className={'status status--' + ({ anchored: 'verified', local: 'waiting', pending: 'checking', failed: 'rejected' }[b.status])}>{{ anchored: tr('Di chain', 'On-chain'), local: tr('Lokal', 'Local'), pending: tr('Dikirim', 'Sending'), failed: tr('Gagal', 'Failed') }[b.status]}</span>{b.error && <small className="muted block">{b.error}</small>}</td>
-                      <td>{b.txUrl ? <a className="txlink" href={b.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={13} />Arbiscan</a> : b.txHash ? <HashLine hash={b.txHash} /> : <span className="muted">—</span>}</td>
+                      <td>{b.txUrl ? <a className="txlink" href={b.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={13} />Explorer</a> : b.txHash ? <HashLine hash={b.txHash} /> : <span className="muted">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>
