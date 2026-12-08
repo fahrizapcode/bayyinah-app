@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Icon, { PROOF_ICON, STATUS_ICON } from '../components/Icon'
-import { BadgeChip, LoadState, Modal, PillButton, Progress, QRCode, StatusPill, badgeUrl } from '../components/ui'
+import { BadgeChip, LoadState, Modal, PillButton, Progress, QRCode, StatusPill, badgeUrl, useConfirm } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween, departLabel } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -76,7 +76,13 @@ function DashboardBody({ ppiu: me, groups: gs }) {
         <div><span>{tr('Jamaah aktif', 'Active pilgrims')}</span><b>{sum.people}</b><small>{active.length} {tr('grup', 'groups')}</small></div>
         <div><span>{tr('Bukti terverifikasi', 'Proofs verified')}</span><b>{sum.total ? Math.round((sum.verified / sum.total) * 100) : 0}%</b><small>{sum.verified} / {sum.total}</small></div>
         <div><span>{tr('Sedang dicek', 'Being checked')}</span><b>{sum.checking}</b><small>{tr('hasil ≤ 48 jam', 'result ≤ 48 hrs')}</small></div>
-        <div className={sum.late ? 'kpi--bad' : sum.soon ? 'kpi--warn' : ''}><span>{tr('Terlambat / mendekati batas', 'Overdue / due soon')}</span><b>{sum.late} / {sum.soon}</b><small>{tr('batas 14 hari ke depan', 'due in next 14 days')}</small></div>
+        <div className={sum.late ? 'kpi--bad' : sum.soon ? 'kpi--warn' : ''}><span>{tr('Bukti belum masuk', 'Proofs not in yet')}</span>
+          {/* Dua angka terpisah, bukan "x / y", supaya tidak terbaca sebagai progres */}
+          <div className="kpi-pair">
+            <div><b>{sum.late}</b><small>{tr('terlambat', 'overdue')}</small></div>
+            <div><b>{sum.soon}</b><small>{tr('batas ≤ 14 hari', 'due ≤ 14 days')}</small></div>
+          </div>
+        </div>
       </div>
 
       <section className="panel">
@@ -133,9 +139,10 @@ function DashboardBody({ ppiu: me, groups: gs }) {
 
 /* ---------- Buat grup ---------- */
 export function GroupNew() {
-  const { tr } = useLang()
+  const { tr, fmtDate, fmtMoney } = useLang()
   const { toast } = useStore()
   const navigate = useNavigate()
+  const [confirm, confirmDialog] = useConfirm()
   const [members, setMembers] = useState([{ name: '', phone: '' }])
   // Batas H-60 (tiket) dan H-45 (hotel) adalah nilai bawaan aturan, bisa diubah per grup
   const [form, setForm] = useState({ name: '', depart: '', ret: '', airline: '', flight: '', makkah: '', madinah: '', nMakkah: 5, nMadinah: 3, price: '', ticket: 60, hotel: 45 })
@@ -145,6 +152,23 @@ export function GroupNew() {
 
   const submit = async (e) => {
     e.preventDefault()
+    const people = members.filter((m) => m.name.trim()).length
+    const price = +String(form.price).replace(/\D/g, '') || 0
+    // Ringkasan tanggal dan batas bukti, supaya salah ketik tanggal ketahuan sebelum tersimpan
+    const sure = await confirm({
+      title: tr('Simpan grup ini?', 'Save this group?'),
+      message: tr('Periksa lagi tanggalnya. Batas waktu bukti dihitung mundur dari tanggal berangkat.', 'Check the dates again. Proof deadlines count back from the departure date.'),
+      details: [
+        [tr('Grup', 'Group'), form.name],
+        [tr('Berangkat', 'Departs'), form.depart ? fmtDate(form.depart) : '—'],
+        [tr('Pulang', 'Returns'), form.ret ? fmtDate(form.ret) : '—'],
+        [tr('Jamaah', 'Pilgrims'), String(people)],
+        [tr('Harga paket', 'Package price'), price ? fmtMoney(price) : '—'],
+        [tr('Batas bukti', 'Proof due'), `${tr('Tiket', 'Ticket')} H-${form.ticket} · Hotel H-${form.hotel} · Visa H-10`],
+      ],
+      confirmLabel: tr('Ya, simpan grup', 'Yes, save group'),
+    })
+    if (!sure) return
     setBusy(true)
     setError('')
     try {
@@ -228,6 +252,7 @@ export function GroupNew() {
           <PillButton type="submit" disabled={busy}>{tr('Simpan grup', 'Save group')}</PillButton>
         </div>
       </form>
+      {confirmDialog}
     </div>
   )
 }
@@ -376,6 +401,7 @@ function UploadModal({ group, members, init, onClose, onDone }) {
   const [visa, setVisa] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirm, confirmDialog] = useConfirm()
   const hotel = type === 'makkah' || type === 'madinah'
 
   const ref = () => {
@@ -389,6 +415,21 @@ function UploadModal({ group, members, init, onClose, onDone }) {
   const submit = async (e) => {
     e.preventDefault()
     if (hotel && !file) return setError(tr('Lampirkan kontrak hotel dari Nusuk Masar.', 'Attach the hotel contract from Nusuk Masar.'))
+    const names = members.filter((m) => ids.includes(m.id)).map((m) => m.passportName)
+    const r0 = ref()
+    const sure = await confirm({
+      title: tr('Kirim bukti untuk dicek?', 'Send proof for checking?'),
+      message: tr('Bukti masuk antrean verifikator dan statusnya tampil di halaman jamaah.', 'The proof joins the verifier queue and its status shows on the pilgrim page.'),
+      details: [
+        [tr('Jenis', 'Type'), pick(PROOF_LABEL[type])],
+        [tr('Data', 'Details'), typeof r0 === 'string' ? r0 : pick(r0)],
+        ...(file ? [['File', file.name]] : []),
+        [tr('Jamaah', 'Pilgrims'), `${names.length}: ${names.join(', ')}`],
+      ],
+      note: tr('Sidik digital bukti dicatat permanen di blockchain. Kalau salah, unggah ulang; catatan lama tetap ada.', 'The proof fingerprint is recorded permanently on the blockchain. If it is wrong, upload again; the old record stays.'),
+      confirmLabel: tr('Ya, kirim', 'Yes, send'),
+    })
+    if (!sure) return
     setBusy(true)
     setError('')
     const form = new FormData()
@@ -451,6 +492,7 @@ function UploadModal({ group, members, init, onClose, onDone }) {
         {error && <p className="formerror" role="alert">{error}</p>}
         <PillButton type="submit" icon="upload" disabled={ids.length === 0 || busy}>{busy ? tr('Mengunggah…', 'Uploading…') : tr('Kirim untuk dicek', 'Send for checking')}</PillButton>
       </form>
+      {confirmDialog}
     </Modal>
   )
 }
@@ -463,10 +505,24 @@ function DepositModal({ group, pilgrim, onClose, onDone }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const left = group.price > 0 ? group.price - pilgrim.paid : null
+  const [confirm, confirmDialog] = useConfirm()
 
   const submit = async (e) => {
     e.preventDefault()
     if (!file) return setError(tr('Lampirkan bukti transfer ke rekening penampungan.', 'Attach the transfer receipt into the escrow account.'))
+    const sure = await confirm({
+      title: tr('Simpan setoran ini?', 'Save this deposit?'),
+      message: tr('Jamaah dan keluarganya langsung mendapat pesan WhatsApp tentang setoran ini.', 'The pilgrim and family get a WhatsApp message about this deposit right away.'),
+      details: [
+        [tr('Jamaah', 'Pilgrim'), pilgrim.passportName],
+        [tr('Jumlah', 'Amount'), fmtMoney(+amount)],
+        [tr('Tanggal setor', 'Deposit date'), fmtDate(paidOn)],
+        ['File', file.name],
+      ],
+      note: tr('Setoran dicatat permanen di blockchain dan tidak bisa dihapus. Pastikan jumlahnya benar.', 'The deposit is recorded permanently on the blockchain and cannot be deleted. Make sure the amount is right.'),
+      confirmLabel: tr('Ya, simpan setoran', 'Yes, save deposit'),
+    })
+    if (!sure) return
     setBusy(true)
     setError('')
     const form = new FormData()
@@ -507,6 +563,7 @@ function DepositModal({ group, pilgrim, onClose, onDone }) {
         {error && <p className="formerror" role="alert">{error}</p>}
         <PillButton type="submit" icon="check" disabled={busy || !amount}>{busy ? tr('Menyimpan…', 'Saving…') : tr('Simpan setoran', 'Save deposit')}</PillButton>
       </form>
+      {confirmDialog}
     </Modal>
   )
 }
