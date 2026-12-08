@@ -396,7 +396,7 @@ function RecordModal({ hash, type, onClose }) {
   const r = res.data
   return (
     <Modal title={tr('Cek keaslian catatan', 'Verify the record')} onClose={onClose}>
-      <p>{tr('Setiap bukti dan perubahan status dicatat sebagai sidik digital (hash). Hash dikumpulkan per jam menjadi satu Merkle root dan ditulis ke blockchain Arbitrum, sehingga tidak ada yang bisa mengubahnya diam-diam.', 'Every proof and status change is recorded as a digital fingerprint (hash). Hashes are batched hourly into one Merkle root and written to the Arbitrum blockchain, so nobody can quietly change them.')}</p>
+      <p>{tr('Setiap bukti dan perubahan status dicatat sebagai sidik digital (hash). Hash dikumpulkan per jam menjadi satu Merkle root dan ditulis ke blockchain Base, sehingga tidak ada yang bisa mengubahnya diam-diam.', 'Every proof and status change is recorded as a digital fingerprint (hash). Hashes are batched hourly into one Merkle root and written to the Base blockchain, so nobody can quietly change them.')}</p>
       <LoadState res={res}>
         {r && (
           <>
@@ -409,7 +409,7 @@ function RecordModal({ hash, type, onClose }) {
               {r.batch && <><dt>Merkle root</dt><dd><code className="hashfull">{r.batch.root}</code></dd></>}
               <dt>{tr('Jaringan', 'Network')}</dt><dd>{r.chain?.network || (r.chain?.mode === 'unreachable'
                 ? tr('Node blockchain sedang tidak terhubung', 'The blockchain node is not reachable right now')
-                : tr('Mode lokal (belum dikirim ke Arbitrum)', 'Local mode (not sent to Arbitrum yet)'))}</dd>
+                : tr('Mode lokal (belum dikirim ke blockchain)', 'Local mode (not sent to the blockchain yet)'))}</dd>
             </dl>
             {r.status === 'pending' && <div className="okline okline--wait"><Icon name="clock" size={18} />{tr('Menunggu batch berikutnya untuk ditulis ke blockchain', 'Waiting for the next batch to be written on-chain')}</div>}
             {r.status === 'local' && r.matchesRoot && <div className="okline"><Icon name="check" size={18} stroke={2.4} />{tr('Cocok dengan Merkle root batch', 'Matches the batch Merkle root')}</div>}
@@ -417,7 +417,7 @@ function RecordModal({ hash, type, onClose }) {
             {r.status === 'anchored' && r.onChain == null && r.matchesRoot && <div className="okline okline--wait"><Icon name="clock" size={18} />{tr('Cocok dengan Merkle root batch. Kontrak tidak bisa dicek sekarang, coba lagi nanti.', 'Matches the batch Merkle root. The contract cannot be checked right now, try again later.')}</div>}
             {r.status === 'anchored' && r.onChain === false &&<div className="okline okline--bad"><Icon name="alert" size={18} />{tr('Tidak cocok dengan catatan on-chain', 'Does not match the on-chain record')}</div>}
             <p className="muted small">{tr('Data pribadi Anda tidak pernah ditulis ke blockchain. Yang tercatat hanya hash dan ID samaran.', 'Your personal data is never written to the blockchain. Only hashes and a pseudonymous ID are recorded.')}</p>
-            {r.txUrl && <a className="btn btn--outline" href={r.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={16} />{tr('Buka di Arbiscan', 'Open on Arbiscan')}</a>}
+            {r.txUrl && <a className="btn btn--outline" href={r.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={16} />{tr('Lihat di block explorer', 'View on block explorer')}</a>}
           </>
         )}
       </LoadState>

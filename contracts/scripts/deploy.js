@@ -21,8 +21,8 @@ async function main() {
   console.log(`\nBayyinahRegistry deployed to: ${address}`)
   console.log(`Set REGISTRY_ADDRESS=${address} in server/.env`)
 
-  if (['arbitrumSepolia', 'arbitrumOne'].includes(hre.network.name) && process.env.ARBISCAN_API_KEY) {
-    console.log('\nWaiting 5 confirmations before verifying on Arbiscan...')
+  if (['baseSepolia', 'base', 'arbitrumSepolia', 'arbitrumOne'].includes(hre.network.name) && (process.env.ETHERSCAN_API_KEY || process.env.ARBISCAN_API_KEY)) {
+    console.log('\nWaiting 5 confirmations before verifying on the block explorer...')
     await registry.deploymentTransaction().wait(5)
     await hre.run('verify:verify', { address, constructorArguments: [admin, anchorer] })
   }

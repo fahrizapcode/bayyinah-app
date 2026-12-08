@@ -90,7 +90,7 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
 
         <section className="panel">
           <h2>{tr('Riwayat lencana', 'Badge history')}</h2>
-          <p className="muted">{tr('Tercatat on-chain di Arbitrum. Tidak bisa diubah oleh travel maupun Bayyinah.', 'Recorded on-chain on Arbitrum. Cannot be changed by the agency or by Bayyinah.')}</p>
+          <p className="muted">{tr('Tercatat on-chain di Base. Tidak bisa diubah oleh travel maupun Bayyinah.', 'Recorded on-chain on Base. Cannot be changed by the agency or by Bayyinah.')}</p>
           {history.length === 0 && <p className="muted">{tr('Belum ada riwayat.', 'No history yet.')}</p>}
           <ol className="timeline">
             {history.map((h) => (

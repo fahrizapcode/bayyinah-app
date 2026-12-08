@@ -10,6 +10,17 @@ module.exports = {
     settings: { optimizer: { enabled: true, runs: 200 } },
   },
   networks: {
+    baseSepolia: {
+      url: process.env.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org',
+      chainId: 84532,
+      accounts,
+    },
+    base: {
+      url: process.env.BASE_RPC_URL || 'https://mainnet.base.org',
+      chainId: 8453,
+      accounts,
+    },
+    // Jaringan lama, tetap tersedia bila perlu kembali ke Arbitrum
     arbitrumSepolia: {
       url: process.env.ARBITRUM_SEPOLIA_RPC_URL || 'https://sepolia-rollup.arbitrum.io/rpc',
       chainId: 421614,
@@ -21,10 +32,8 @@ module.exports = {
       accounts,
     },
   },
+  // Satu API key Etherscan (API V2) berlaku untuk Basescan, Arbiscan, dan explorer Etherscan lain
   etherscan: {
-    apiKey: {
-      arbitrumSepolia: process.env.ARBISCAN_API_KEY || '',
-      arbitrumOne: process.env.ARBISCAN_API_KEY || '',
-    },
+    apiKey: process.env.ETHERSCAN_API_KEY || process.env.ARBISCAN_API_KEY || '',
   },
 }

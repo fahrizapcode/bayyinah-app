@@ -1,6 +1,6 @@
 # Bayyinah
 
-Verifikasi bukti pemesanan umrah per jamaah. Bayyinah mengecek tiket, hotel Makkah, hotel Madinah, dan visa setiap jamaah ke sumber aslinya, mencatat setiap perubahan status sebagai hash di blockchain **Arbitrum**, dan menampilkannya ke jamaah dan keluarga. Bayyinah tidak pernah memegang dana jamaah.
+Verifikasi bukti pemesanan umrah per jamaah. Bayyinah mengecek tiket, hotel Makkah, hotel Madinah, dan visa setiap jamaah ke sumber aslinya, mencatat setiap perubahan status sebagai hash di blockchain **Base**, dan menampilkannya ke jamaah dan keluarga. Bayyinah tidak pernah memegang dana jamaah.
 
 ```
 .
@@ -71,7 +71,7 @@ Data contoh fiktif masih ada, tapi hanya dipakai tes otomatis (`server/test/fixt
 
 ## 2. Menjalankan dengan blockchain lokal (Hardhat)
 
-Mensimulasikan Arbitrum di komputer sendiri. Tidak perlu dompet atau ETH.
+Mensimulasikan blockchain di komputer sendiri. Tidak perlu dompet atau ETH.
 
 **Terminal 1**, jalankan node Hardhat dan biarkan tetap terbuka:
 
@@ -112,35 +112,35 @@ Saat start, log API menampilkan `Chain: Hardhat (local)`. Catatan pertama (perse
 
 > Setiap kali node Hardhat di-restart, chain-nya kosong lagi. Deploy ulang kontrak, perbarui `REGISTRY_ADDRESS`, lalu reset database.
 
-## 3. Deploy ke Arbitrum Sepolia (testnet)
+## 3. Deploy ke Base Sepolia (testnet)
 
 1. **Siapkan dompet khusus** untuk Bayyinah (misalnya dari MetaMask), lalu ekspor private key-nya. Jangan pakai dompet pribadi.
-2. **Isi ETH testnet Arbitrum Sepolia** dari faucet, misalnya lewat halaman faucet di [docs Arbitrum](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info). Biaya deploy dan menulis batch di testnet sangat kecil.
+2. **Isi ETH testnet Base Sepolia** dari faucet, misalnya lewat halaman *Network Faucets* di [docs Base](https://docs.base.org). Biaya deploy dan menulis batch di testnet sangat kecil.
 3. **Isi konfigurasi kontrak:**
 
    ```bash
    cp contracts/.env.example contracts/.env
    ```
 
-   Isi `DEPLOYER_PRIVATE_KEY`. Opsional: isi `ARBISCAN_API_KEY` supaya kode kontrak otomatis terverifikasi di Arbiscan.
+   Isi `DEPLOYER_PRIVATE_KEY`. Opsional: isi `ETHERSCAN_API_KEY` (API key Etherscan V2, satu key untuk semua chain) supaya kode kontrak otomatis terverifikasi di Basescan.
 
 4. **Deploy:**
 
    ```bash
-   npm --prefix contracts run deploy:arbitrum-sepolia
+   npm --prefix contracts run deploy:base-sepolia
    ```
 
 5. **Sambungkan backend.** Di `server/.env`:
 
    ```env
-   RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
+   RPC_URL=https://sepolia.base.org
    ANCHOR_PRIVATE_KEY=0x...   # kunci dompet yang punya ANCHOR_ROLE (default: deployer)
    REGISTRY_ADDRESS=0x...     # alamat dari langkah 4
    ```
 
-6. Reset database dan jalankan `npm run dev`. Tautan transaksi di konsol verifikator dan di riwayat lencana akan membuka `sepolia.arbiscan.io`.
+6. Reset database dan jalankan `npm run dev`. Tautan transaksi di konsol verifikator dan di riwayat lencana akan membuka `sepolia.basescan.org`.
 
-Untuk **Arbitrum One (mainnet)**, langkahnya sama dengan `npm --prefix contracts run deploy:arbitrum` dan `RPC_URL=https://arb1.arbitrum.io/rpc`. Pakai dompet terpisah untuk admin (`ADMIN_ADDRESS`) dan untuk backend penulis batch (`ANCHOR_ADDRESS`), supaya kunci di server tidak bisa mengubah peran.
+Untuk **Base (mainnet)**, langkahnya sama dengan `npm --prefix contracts run deploy:base` dan `RPC_URL=https://mainnet.base.org`. Pakai dompet terpisah untuk admin (`ADMIN_ADDRESS`) dan untuk backend penulis batch (`ANCHOR_ADDRESS`), supaya kunci di server tidak bisa mengubah peran.
 
 ## Cara kerja on-chain
 
@@ -198,4 +198,4 @@ Menjalankan tes API backend (selalu mode lokal) dan tes smart contract.
 - **Mode demo** (`DEMO_MODE=true`) mengirim kode OTP dan 2FA di respons API. Set `false` di produksi, beserta `JWT_SECRET` dan `PSEUDONYM_SALT` yang acak.
 - **Pencocokan nomor izin PPIU** ke daftar resmi Kemenhaj dilakukan manual oleh verifikator sebelum menyetujui pendaftaran.
 
-> Catatan: PRD menyebut Stellar sebagai kandidat chain awal. Implementasi ini memakai Arbitrum. Desain batching Merkle-nya tidak terikat ke satu chain, jadi tetap bisa dipindah bila diperlukan.
+> Catatan: PRD menyebut Stellar sebagai kandidat chain awal. Implementasi ini memakai Base (sebelumnya Arbitrum; jaringan Arbitrum masih tersedia di `contracts/hardhat.config.js`). Desain batching Merkle-nya tidak terikat ke satu chain, jadi tetap bisa dipindah bila diperlukan.
