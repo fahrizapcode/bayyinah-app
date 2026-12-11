@@ -142,6 +142,36 @@ Saat start, log API menampilkan `Chain: Hardhat (local)`. Catatan pertama (perse
 
 Untuk **Base (mainnet)**, langkahnya sama dengan `npm --prefix contracts run deploy:base` dan `RPC_URL=https://mainnet.base.org`. Pakai dompet terpisah untuk admin (`ADMIN_ADDRESS`) dan untuk backend penulis batch (`ANCHOR_ADDRESS`), supaya kunci di server tidak bisa mengubah peran.
 
+## 4. Memakai server wallet Privy (opsional)
+
+Sebagai pengganti `ANCHOR_PRIVATE_KEY`, transaksi bisa ditandatangani oleh **server wallet [Privy](https://privy.io)**. Private key-nya dipegang Privy, jadi tidak ada kunci di `server/.env`. Server meminta Privy menandatangani (`eth_signTransaction`), memeriksa bahwa yang ditandatangani persis transaksi yang diminta, lalu mengirimnya sendiri lewat `RPC_URL`. Karena itu cara ini jalan di Base, Base Sepolia, maupun Hardhat lokal.
+
+1. **Buat app di [dashboard.privy.io](https://dashboard.privy.io)**, lalu ambil **App ID** dan **App secret** dari *App settings → Basics*. Paket gratis Privy cukup untuk demo; cek batasnya di [privy.io/pricing](https://privy.io/pricing).
+2. **Isi `server/.env`:**
+
+   ```env
+   PRIVY_APP_ID=...
+   PRIVY_APP_SECRET=...
+   ```
+
+3. **Buat server wallet:**
+
+   ```bash
+   npm --prefix server run privy-wallet
+   ```
+
+   Salin `PRIVY_WALLET_ID=...` yang tercetak ke `server/.env`. `ANCHOR_PRIVATE_KEY` boleh dikosongkan; bila `PRIVY_WALLET_ID` diisi, Privy yang dipakai.
+
+4. **Deploy kontrak dengan wallet Privy sebagai penulis batch.** Isi `ANCHOR_ADDRESS` di `contracts/.env` dengan alamat yang dicetak di langkah 3, lalu deploy seperti biasa (`deploy:local` atau `deploy:base-sepolia`). Deployer tetap memakai dompet sendiri; Privy hanya dipakai backend untuk menulis batch dan lencana.
+
+5. **Isi saldo ETH untuk gas** ke alamat wallet Privy:
+   - Hardhat lokal: `npm --prefix server run fund-local` (mengirim 10 ETH dari akun #0 Hardhat; menolak jaringan selain Hardhat).
+   - Base Sepolia: kirim ETH testnet dari faucet ke alamat itu.
+
+6. Jalankan `npm run dev`. Log API menampilkan `Anchorer: 0x... via Privy server wallet`, saldonya, dan peringatan bila wallet belum punya ETH atau belum diberi `ANCHOR_ROLE` di kontrak.
+
+> Demo dengan Privy butuh internet untuk menandatangani. Bila Privy tidak bisa dihubungi atau kredensialnya salah, catatan tetap menunggu dan konsol verifikator menampilkan kode errornya (misalnya `PRIVY_401`), tanpa menghentikan aplikasi.
+
 ## Cara kerja on-chain
 
 1. Setiap perubahan status bukti (diunggah, terverifikasi, ditolak) dan setiap perubahan lencana PPIU menjadi satu **catatan**. Catatan berisi ID samaran jamaah (HMAC dengan salt rahasia), ID grup, jenis bukti, status, dan hash SHA-256 file bukti. Nama, nomor paspor, dan nomor HP **tidak pernah** masuk ke catatan.
@@ -188,7 +218,7 @@ Setiap `DEADLINE_CHECK_MINUTES` (default 60 menit, juga saat server start), serv
 npm test
 ```
 
-Menjalankan tes API backend (selalu mode lokal) dan tes smart contract.
+Menjalankan tes API backend (selalu mode lokal), tes penanda tangan Privy (memakai API Privy tiruan, tanpa internet), dan tes smart contract.
 
 ## Yang masih tiruan di versi ini
 
