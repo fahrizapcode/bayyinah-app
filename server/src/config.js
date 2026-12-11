@@ -22,6 +22,13 @@ export const config = {
     rpcUrl: env.RPC_URL || '',
     privateKey: env.ANCHOR_PRIVATE_KEY || '',
     registryAddress: env.REGISTRY_ADDRESS || '',
+    // Alternatif ANCHOR_PRIVATE_KEY: server wallet Privy (private key dipegang Privy)
+    privy: {
+      appId: env.PRIVY_APP_ID || '',
+      appSecret: env.PRIVY_APP_SECRET || '',
+      walletId: env.PRIVY_WALLET_ID || '',
+      apiUrl: env.PRIVY_API_URL || 'https://api.privy.io',
+    },
   },
 }
 

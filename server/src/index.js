@@ -1,7 +1,8 @@
 import { createApp } from './app.js'
 import { config } from './config.js'
 import { anchorPending } from './anchor.js'
-import { chainInfo } from './chain.js'
+import { formatEther } from 'ethers'
+import { anchorerStatus, chainInfo, privyConfigProblem } from './chain.js'
 import { checkDeadlines } from './services.js'
 
 const { app, db } = createApp()
@@ -9,8 +10,19 @@ const { app, db } = createApp()
 app.listen(config.port, async () => {
   const chain = await chainInfo()
   console.info(`Bayyinah API on http://localhost:${config.port}`)
-  if (chain.mode === 'onchain') console.info(`Chain: ${chain.network} (chainId ${chain.chainId}, registry ${chain.registry})`)
-  else if (chain.mode === 'unreachable') console.warn(`Chain: RPC_URL is set but the node is not answering (${chain.error}). Records wait until it is back. For local Hardhat, run "npx hardhat node" and deploy first, or clear RPC_URL for local mode.`)
+  const privyProblem = privyConfigProblem()
+  if (privyProblem) console.warn(`Chain: ${privyProblem}`)
+  if (chain.mode === 'onchain') {
+    console.info(`Chain: ${chain.network} (chainId ${chain.chainId}, registry ${chain.registry})`)
+    const a = await anchorerStatus().catch(() => null)
+    if (a) {
+      console.info(`Anchorer: ${a.address} via ${a.signer === 'privy' ? 'Privy server wallet' : 'ANCHOR_PRIVATE_KEY'}, balance ${formatEther(a.balance)} ETH`)
+      if (a.balance === 0n) console.warn('Anchorer has no ETH for gas: fund it before batches can be written')
+      if (a.canAnchor === false) console.warn('Anchorer does not have ANCHOR_ROLE on this registry: redeploy with ANCHOR_ADDRESS set to it, or grant the role')
+    }
+  } else if (chain.mode === 'unreachable' && String(chain.error).startsWith('PRIVY_')) {
+    console.warn(`Chain: Privy did not accept the request (${chain.error}). Check PRIVY_APP_ID, PRIVY_APP_SECRET, and PRIVY_WALLET_ID. Records wait until it works.`)
+  } else if (chain.mode === 'unreachable') console.warn(`Chain: RPC_URL is set but the node is not answering (${chain.error}). Records wait until it is back. For local Hardhat, run "npx hardhat node" and deploy first, or clear RPC_URL for local mode.`)
   else console.info('Chain: local mode (records are batched but not sent on-chain)')
   if (config.demoMode) console.info('Demo mode: OTP and 2FA codes are returned in API responses')
 
