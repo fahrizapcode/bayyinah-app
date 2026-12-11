@@ -54,7 +54,10 @@ export class PrivySigner extends AbstractSigner {
   async signTransaction(tx) {
     // ethers sudah melengkapi transaksi sebelum memanggil ini; lengkapi sendiri bila dipanggil langsung
     if (tx.nonce == null || tx.gasLimit == null || tx.chainId == null) tx = await this.populateTransaction(tx)
-    const t = Transaction.from({ ...tx, from: undefined })
+    // ethers mengirim objek Transaction (field-nya privat, tidak bisa di-spread); objek biasa diubah dulu
+    const t = tx instanceof Transaction ? tx : Transaction.from({ ...tx, from: undefined })
+    // tx.type bisa kosong; jenisnya ditentukan dari biaya gas yang diisi ethers (EIP-1559 atau gasPrice)
+    const eip1559 = t.maxFeePerGas != null
 
     const transaction = {
       to: t.to,
@@ -63,9 +66,9 @@ export class PrivySigner extends AbstractSigner {
       chain_id: Number(t.chainId),
       nonce: t.nonce,
       gas_limit: toQuantity(t.gasLimit),
-      type: t.type,
+      type: eip1559 ? 2 : 0,
     }
-    if (t.type === 2) {
+    if (eip1559) {
       transaction.max_fee_per_gas = toQuantity(t.maxFeePerGas)
       transaction.max_priority_fee_per_gas = toQuantity(t.maxPriorityFeePerGas)
     } else {

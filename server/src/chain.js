@@ -59,7 +59,9 @@ function withTimeout(promise, ms = RPC_TIMEOUT_MS) {
 
 async function getClient() {
   if (client) return client
-  const provider = new JsonRpcProvider(config.chain.rpcUrl)
+  // cacheTimeout -1: tanpa cache permintaan RPC, supaya nonce transaksi yang beruntun
+  // (batch lalu lencana) selalu dibaca baru dan tidak terpakai dua kali
+  const provider = new JsonRpcProvider(config.chain.rpcUrl, undefined, { cacheTimeout: -1 })
   let network, signer
   try {
     network = await withTimeout(provider.getNetwork())
