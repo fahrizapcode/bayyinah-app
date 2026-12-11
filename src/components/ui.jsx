@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import QR from 'qrcode'
 import Icon, { STATUS_ICON } from './Icon'
@@ -64,6 +65,60 @@ export function Modal({ title, onClose, children, wide }) {
         <div className="modal__body">{children}</div>
       </div>
     </div>
+  )
+}
+
+// Konfirmasi sebelum aksi penting (keputusan verifikasi, catatan on-chain, dll.).
+// Pemakaian: const [confirm, confirmDialog] = useConfirm()
+//   if (!(await confirm({ title, message, details, confirmLabel, danger }))) return
+// lalu render {confirmDialog} di halaman. Bisa tampil di atas Modal lain.
+export function useConfirm() {
+  const [req, setReq] = useState(null)
+  const confirm = useCallback((opts) => new Promise((resolve) => setReq({ ...opts, resolve })), [])
+  const answer = useCallback((ok) => setReq((r) => { r?.resolve(ok); return null }), [])
+  return [confirm, req ? <ConfirmDialog {...req} onAnswer={answer} /> : null]
+}
+
+function ConfirmDialog({ title, message, details, note, confirmLabel, danger, onAnswer }) {
+  const { tr } = useLang()
+  const cancelRef = useRef(null)
+  const okRef = useRef(null)
+  useEffect(() => {
+    // Aksi berbahaya: fokus awal di Batal, supaya Enter tidak langsung menyetujui
+    ;(danger ? cancelRef : okRef).current?.focus()
+    // Fase capture + stopImmediatePropagation: Escape hanya menutup dialog ini, bukan Modal di bawahnya
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onAnswer(false) } }
+    window.addEventListener('keydown', onKey, true)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [danger, onAnswer])
+  // Portal ke body: dialog tetap di tengah layar walau dipanggil dari dalam Modal lain
+  return createPortal(
+    <div className="modal modal--confirm" role="alertdialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onAnswer(false)}>
+      <div className="modal__box modal__box--confirm">
+        <div className="modal__head"><h3>{title}</h3></div>
+        <div className="modal__body">
+          {message && <p>{message}</p>}
+          {details?.length > 0 && (
+            <dl className="kv">
+              {details.map(([k, v]) => <div key={k} className="kv__row"><dt>{k}</dt><dd>{v}</dd></div>)}
+            </dl>
+          )}
+          {note && <p className="confirm__note"><Icon name="alert" size={15} /> {note}</p>}
+          <div className="btnrow confirm__actions">
+            <button ref={cancelRef} type="button" className="btn btn--ghost" onClick={() => onAnswer(false)}>{tr('Batal', 'Cancel')}</button>
+            <button ref={okRef} type="button" className={'btn ' + (danger ? 'btn--danger' : 'btn--primary')} onClick={() => onAnswer(true)}>
+              {confirmLabel || tr('Ya, lanjutkan', 'Yes, continue')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }
 

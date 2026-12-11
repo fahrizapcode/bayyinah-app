@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { HashLine, LoadState, Modal, PillButton, StatusPill } from '../components/ui'
+import { HashLine, LoadState, Modal, PillButton, StatusPill, useConfirm } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, deadlineOf, daysBetween, daysLeftText } from '../lib/store'
 import { api, apiFile, useResource } from '../lib/api'
@@ -21,6 +21,7 @@ export default function Verifier() {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [confirm, confirmDialog] = useConfirm()
 
   const queue = queueRes.data || []
   const audit = auditRes.data || []
@@ -30,6 +31,29 @@ export default function Verifier() {
   const ageHours = (q) => Math.max(1, Math.round((Date.now() - new Date(q.proof.uploadedAt)) / 3600000))
 
   const decide = async (ok) => {
+    const details = [
+      [tr('Jamaah', 'Pilgrim'), sel.pilgrim.passportName],
+      [tr('Bukti', 'Proof'), pick(PROOF_LABEL[sel.type])],
+      [tr('Travel', 'Agency'), sel.ppiu.name],
+    ]
+    const permanent = tr('Keputusan ini dicatat permanen di blockchain dan tidak bisa dibatalkan.', 'This decision is recorded permanently on the blockchain and cannot be undone.')
+    const sure = await confirm(ok
+      ? {
+          title: tr('Tandai bukti terverifikasi?', 'Mark this proof verified?'),
+          message: tr('Anda menyatakan bukti ini sudah dicocokkan dan sesuai dengan sumber aslinya.', 'You confirm this proof was checked and matches its original source.'),
+          details,
+          note: permanent,
+          confirmLabel: tr('Ya, verifikasi', 'Yes, verify'),
+        }
+      : {
+          title: tr('Tolak bukti ini?', 'Reject this proof?'),
+          message: tr('Bukti dikembalikan ke travel untuk diunggah ulang. Alasannya tampil di halaman jamaah.', 'The proof goes back to the agency to re-upload. The reason is shown on the pilgrim page.'),
+          details: [...details, [tr('Alasan', 'Reason'), pick(REJECT_REASONS[reason])]],
+          note: permanent,
+          confirmLabel: tr('Ya, tolak bukti', 'Yes, reject proof'),
+          danger: true,
+        })
+    if (!sure) return
     setBusy(true)
     try {
       await api('/verifier/review', { method: 'POST', auth: 'staff', body: { pilgrimId: sel.pilgrim.id, type: sel.type, ok, reasonIndex: ok ? undefined : reason } })
@@ -47,6 +71,21 @@ export default function Verifier() {
   }
 
   const reviewRegistration = async (reg, approve) => {
+    const sure = await confirm({
+      title: approve ? tr('Setujui pendaftaran travel?', 'Approve this agency?') : tr('Tolak pendaftaran travel?', 'Reject this agency?'),
+      message: approve
+        ? tr('Akun travel langsung aktif dan bisa mulai membuat grup.', 'The agency account becomes active right away and can start creating groups.')
+        : tr('Travel tidak bisa masuk dengan akun ini.', 'The agency cannot sign in with this account.'),
+      details: [
+        [tr('Travel', 'Agency'), reg.name],
+        [tr('Nomor izin', 'License'), reg.license],
+        [tr('Penanggung jawab', 'Person in charge'), reg.picName],
+      ],
+      note: approve ? tr('Pastikan nomor izin sudah dicocokkan ke daftar resmi PPIU Kemenhaj.', 'Make sure the license number matches the official ministry PPIU list.') : undefined,
+      confirmLabel: approve ? tr('Ya, setujui', 'Yes, approve') : tr('Ya, tolak', 'Yes, reject'),
+      danger: !approve,
+    })
+    if (!sure) return
     setBusy(true)
     try {
       await api('/verifier/registrations/' + reg.id, { method: 'POST', auth: 'staff', body: { approve } })
@@ -63,6 +102,20 @@ export default function Verifier() {
   }
 
   const handleReport = async (rep, status) => {
+    const resolved = status === 'resolved'
+    const sure = await confirm({
+      title: resolved ? tr('Tandai laporan selesai?', 'Mark report resolved?') : tr('Tutup laporan: data sudah benar?', 'Close report: data is correct?'),
+      message: resolved
+        ? tr('Masalah yang dilaporkan sudah diperbaiki. Jamaah diberi tahu lewat WhatsApp.', 'The reported problem was fixed. The pilgrim is notified on WhatsApp.')
+        : tr('Anda sudah mengecek ke sumbernya dan datanya sesuai. Laporan ditutup tanpa perubahan.', 'You checked the source and the data matches. The report is closed without changes.'),
+      details: [
+        [tr('Jamaah', 'Pilgrim'), rep.pilgrimName],
+        [tr('Laporan', 'Report'), rep.text],
+      ],
+      confirmLabel: resolved ? tr('Ya, selesai', 'Yes, resolved') : tr('Ya, tutup laporan', 'Yes, close report'),
+      danger: !resolved,
+    })
+    if (!sure) return
     setBusy(true)
     try {
       await api('/verifier/reports/' + rep.id, { method: 'POST', auth: 'staff', body: { status } })
@@ -80,6 +133,17 @@ export default function Verifier() {
   const openReports = (reportRes.data || []).filter((r) => r.status === 'open')
 
   const anchorNow = async () => {
+    const { chain, pending } = batchRes.data
+    const onchain = chain.mode === 'onchain'
+    const sure = await confirm({
+      title: tr('Tulis batch sekarang?', 'Write the batch now?'),
+      message: onchain
+        ? tr(`${pending} catatan dikumpulkan menjadi satu batch dan ditulis ke ${chain.network}.`, `${pending} records are batched and written to ${chain.network}.`)
+        : tr(`${pending} catatan dikumpulkan menjadi satu batch.`, `${pending} records are collected into one batch.`),
+      note: onchain ? tr('Transaksi memakai saldo dompet server dan tidak bisa dibatalkan.', 'The transaction uses the server wallet balance and cannot be undone.') : undefined,
+      confirmLabel: tr('Ya, tulis batch', 'Yes, write batch'),
+    })
+    if (!sure) return
     setBusy(true)
     try {
       const r = await api('/verifier/batches/anchor', { method: 'POST', auth: 'staff' })
@@ -301,6 +365,7 @@ export default function Verifier() {
       </section>
 
       {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
+      {confirmDialog}
 
       <section className="panel">
         <h2>{tr('Jejak verifikasi', 'Verification trail')}</h2>

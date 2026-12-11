@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { BadgeChip, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill } from '../components/ui'
+import { BadgeChip, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill, useConfirm } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -481,10 +481,21 @@ function ReportModal({ onClose, onSent }) {
   const [part, setPart] = useState('ticket')
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const [confirm, confirmDialog] = useConfirm()
   return (
     <Modal title={tr('Laporkan data yang tidak cocok', 'Report mismatched data')} onClose={onClose}>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault()
+        const sure = await confirm({
+          title: tr('Kirim laporan ini?', 'Send this report?'),
+          message: tr('Laporan dikirim ke tim verifikasi Bayyinah, lalu dicek ke sumber aslinya.', 'The report goes to the Bayyinah verification team, who check it at the source.'),
+          details: [
+            [tr('Bagian', 'Part'), part === 'other' ? tr('Lainnya', 'Other') : pick(PROOF_LABEL[part])],
+            [tr('Laporan', 'Report'), text],
+          ],
+          confirmLabel: tr('Ya, kirim laporan', 'Yes, send report'),
+        })
+        if (!sure) return
         try {
           await api('/pilgrim/me/reports', { method: 'POST', auth: 'pilgrim', body: { part, text } })
           onSent()
@@ -507,6 +518,7 @@ function ReportModal({ onClose, onSent }) {
         {error && <p className="formerror" role="alert">{error}</p>}
         <PillButton type="submit" className="pill--block" icon="flag">{tr('Kirim laporan', 'Send report')}</PillButton>
       </form>
+      {confirmDialog}
     </Modal>
   )
 }
