@@ -1,5 +1,6 @@
 import { Contract, JsonRpcProvider, Wallet, id as keccakText } from 'ethers'
 import { config } from './config.js'
+import { privySigner } from './privy.js'
 
 const ABI = [
   'function anchorBatch(bytes32 root, uint32 recordCount) returns (uint256)',
@@ -7,6 +8,8 @@ const ABI = [
   'function verifyRecord(uint256 batchId, bytes32 recordHash, bytes32[] proof) view returns (bool)',
   'function batchCount() view returns (uint256)',
   'function batchIdByRoot(bytes32 root) view returns (uint256)',
+  'function ANCHOR_ROLE() view returns (bytes32)',
+  'function hasRole(bytes32 role, address account) view returns (bool)',
   'event BatchAnchored(uint256 indexed batchId, bytes32 indexed root, uint32 recordCount, uint64 anchoredAt)',
 ]
 
@@ -20,11 +23,27 @@ const NETWORKS = { 8453: 'Base', 84532: 'Base Sepolia', 42161: 'Arbitrum One', 4
 
 let client = null
 
-// Tanpa RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS, server berjalan dalam mode lokal:
-// batch tetap dibuat dan bisa dicek, tapi tidak dikirim ke blockchain.
+// Siapa yang menandatangani transaksi: 'privy' (server wallet Privy), 'key' (ANCHOR_PRIVATE_KEY),
+// atau null. Bila PRIVY_WALLET_ID diisi, Privy dipakai dan ANCHOR_PRIVATE_KEY diabaikan.
+export function signerKind() {
+  const { privy, privateKey } = config.chain
+  if (privy.walletId) return privy.appId && privy.appSecret ? 'privy' : null
+  return privateKey ? 'key' : null
+}
+
+// Tanpa RPC_URL, REGISTRY_ADDRESS, dan penanda tangan (ANCHOR_PRIVATE_KEY atau Privy), server
+// berjalan dalam mode lokal: batch tetap dibuat dan bisa dicek, tapi tidak dikirim ke blockchain.
 export function chainEnabled() {
   const c = config.chain
-  return Boolean(c.rpcUrl && c.privateKey && c.registryAddress)
+  return Boolean(c.rpcUrl && c.registryAddress && signerKind())
+}
+
+// Isian Privy yang setengah jadi, supaya bisa diberi tahu saat server dinyalakan
+export function privyConfigProblem() {
+  const { appId, appSecret, walletId } = config.chain.privy
+  const set = [appId, appSecret, walletId].filter(Boolean).length
+  if (set === 0 || set === 3) return null
+  return 'PRIVY_APP_ID, PRIVY_APP_SECRET, and PRIVY_WALLET_ID must all be set to sign with Privy'
 }
 
 // Batas tunggu RPC supaya node yang mati atau macet tidak menggantung permintaan API
@@ -40,18 +59,22 @@ function withTimeout(promise, ms = RPC_TIMEOUT_MS) {
 
 async function getClient() {
   if (client) return client
-  const provider = new JsonRpcProvider(config.chain.rpcUrl)
-  let network
+  // cacheTimeout -1: tanpa cache permintaan RPC, supaya nonce transaksi yang beruntun
+  // (batch lalu lencana) selalu dibaca baru dan tidak terpakai dua kali
+  const provider = new JsonRpcProvider(config.chain.rpcUrl, undefined, { cacheTimeout: -1 })
+  let network, signer
   try {
     network = await withTimeout(provider.getNetwork())
+    signer = signerKind() === 'privy'
+      ? await privySigner(config.chain.privy, provider)
+      : new Wallet(config.chain.privateKey, provider)
   } catch (err) {
     // Hentikan provider supaya tidak terus mencoba di latar belakang
     provider.destroy()
     throw err
   }
-  const wallet = new Wallet(config.chain.privateKey, provider)
-  const contract = new Contract(config.chain.registryAddress, ABI, wallet)
-  client = { provider, wallet, contract, chainId: Number(network.chainId) }
+  const contract = new Contract(config.chain.registryAddress, ABI, signer)
+  client = { provider, signer, address: await signer.getAddress(), contract, chainId: Number(network.chainId) }
   return client
 }
 
@@ -67,13 +90,23 @@ export async function chainInfo() {
     const c = await getClient()
     // Pastikan node masih hidup, bukan hanya pernah terhubung (Hardhat bisa dimatikan kapan saja)
     await withTimeout(c.provider.getBlockNumber())
-    return { mode: 'onchain', network: NETWORKS[c.chainId] || `chain ${c.chainId}`, chainId: c.chainId, registry: config.chain.registryAddress, anchorer: c.wallet.address, explorer: EXPLORERS[c.chainId] || null }
+    return { mode: 'onchain', network: NETWORKS[c.chainId] || `chain ${c.chainId}`, chainId: c.chainId, registry: config.chain.registryAddress, anchorer: c.address, signer: signerKind(), explorer: EXPLORERS[c.chainId] || null }
   } catch (err) {
     return { mode: 'unreachable', network: null, chainId: null, registry: config.chain.registryAddress, explorer: null, error: errorText(err) }
   }
 }
 
-export const explorerTx = (chainId, txHash) => (EXPLORERS[chainId] && txHash ? `${EXPLORERS[chainId]}/tx/${txHash}` : null)
+// Untuk log saat server dinyalakan: alamat penanda tangan, saldonya, dan apakah ia boleh menulis batch
+export async function anchorerStatus() {
+  const c = await getClient()
+  const [balance, canAnchor] = await Promise.all([
+    withTimeout(c.provider.getBalance(c.address)),
+    withTimeout(c.contract.ANCHOR_ROLE().then((role) => c.contract.hasRole(role, c.address))).catch(() => null),
+  ])
+  return { address: c.address, signer: signerKind(), balance, canAnchor }
+}
+
+export const explorerTx =(chainId, txHash) => (EXPLORERS[chainId] && txHash ? `${EXPLORERS[chainId]}/tx/${txHash}` : null)
 
 export async function anchorRoot(root, count) {
   const c = await getClient()
