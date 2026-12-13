@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { BadgeChip, CopyButton, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill, useConfirm } from '../components/ui'
+import { BadgeChip, CopyButton, ShortHash, useShowMore, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill, useConfirm } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -221,6 +221,7 @@ function StatusView({ data, onChange, editable }) {
   // Linimasa: kejadian yang sudah terjadi + batas waktu yang akan datang
   const upcoming = PROOF_TYPES.filter((t) => p.proofs[t].status !== 'verified').map((t) => ({ at: deadlineOf(g, t), type: t, status: 'deadline' }))
   const timeline = [...p.events, ...upcoming, { at: g.depart, status: 'depart' }].sort((a, b) => b.at.localeCompare(a.at))
+  const [timelineShown, timelineMore] = useShowMore(timeline, 10)
   const summaryTone = late ? 'late' : verified === 4 ? 'verified' : 'checking'
 
   return (
@@ -304,7 +305,7 @@ function StatusView({ data, onChange, editable }) {
         <section className="panel">
           <h2>{tr('Linimasa', 'Timeline')}</h2>
           <ol className="timeline">
-            {timeline.map((e, i) => {
+            {timelineShown.map((e, i) => {
               const future = e.status === 'deadline' || e.status === 'depart'
               return (
                 <li key={i} className={'timeline__item timeline__item--' + e.status + (future ? ' is-future' : '')}>
@@ -328,6 +329,7 @@ function StatusView({ data, onChange, editable }) {
               )
             })}
           </ol>
+          {timelineMore}
         </section>
 
         <div className="stack">
@@ -396,28 +398,31 @@ function RecordModal({ hash, type, onClose }) {
   const r = res.data
   return (
     <Modal title={tr('Cek keaslian catatan', 'Verify the record')} onClose={onClose}>
-      <p>{tr('Setiap bukti dan perubahan status dicatat sebagai sidik digital (hash). Hash dikumpulkan per jam menjadi satu Merkle root dan ditulis ke blockchain Base, sehingga tidak ada yang bisa mengubahnya diam-diam.', 'Every proof and status change is recorded as a digital fingerprint (hash). Hashes are batched hourly into one Merkle root and written to the Base blockchain, so nobody can quietly change them.')}</p>
       <LoadState res={res}>
         {r && (
           <>
-            <dl className="kv">
-              {type && <><dt>{tr('Bukti', 'Proof')}</dt><dd>{pick(PROOF_LABEL[type])}</dd></>}
-              {type && <><dt>{tr('Dicek ke', 'Checked at')}</dt><dd>{pick(PROOF_SOURCE[type])}</dd></>}
-              <dt>{tr('Waktu', 'Time')}</dt><dd>{fmtDateTime(r.createdAt)}</dd>
-              <dt>Hash</dt><dd><code className="hashfull">{r.hash}</code></dd>
-              {r.batch && <><dt>Batch</dt><dd>#{r.batch.chainBatchId ?? r.batch.id} · {r.batch.count} {tr('catatan', 'records')} · {tr('bukti Merkle', 'Merkle proof')} {r.proof.length} {tr('langkah', 'steps')}</dd></>}
-              {r.batch && <><dt>Merkle root</dt><dd><code className="hashfull">{r.batch.root}</code></dd></>}
-              <dt>{tr('Jaringan', 'Network')}</dt><dd>{r.chain?.network || (r.chain?.mode === 'unreachable'
-                ? tr('Node blockchain sedang tidak terhubung', 'The blockchain node is not reachable right now')
-                : tr('Mode lokal (belum dikirim ke blockchain)', 'Local mode (not sent to the blockchain yet)'))}</dd>
-            </dl>
             {r.status === 'pending' && <div className="okline okline--wait"><Icon name="clock" size={18} />{tr('Menunggu batch berikutnya untuk ditulis ke blockchain', 'Waiting for the next batch to be written on-chain')}</div>}
             {r.status === 'local' && r.matchesRoot && <div className="okline"><Icon name="check" size={18} stroke={2.4} />{tr('Cocok dengan Merkle root batch', 'Matches the batch Merkle root')}</div>}
             {r.status === 'anchored' && r.onChain === true && <div className="okline"><Icon name="check" size={18} stroke={2.4} />{tr(`Dicek langsung ke kontrak di ${r.chain.network}: cocok`, `Checked directly against the contract on ${r.chain.network}: match`)}</div>}
             {r.status === 'anchored' && r.onChain == null && r.matchesRoot && <div className="okline okline--wait"><Icon name="clock" size={18} />{tr('Cocok dengan Merkle root batch. Kontrak tidak bisa dicek sekarang, coba lagi nanti.', 'Matches the batch Merkle root. The contract cannot be checked right now, try again later.')}</div>}
             {r.status === 'anchored' && r.onChain === false &&<div className="okline okline--bad"><Icon name="alert" size={18} />{tr('Tidak cocok dengan catatan on-chain', 'Does not match the on-chain record')}</div>}
-            <p className="muted small">{tr('Data pribadi Anda tidak pernah ditulis ke blockchain. Yang tercatat hanya hash dan ID samaran.', 'Your personal data is never written to the blockchain. Only hashes and a pseudonymous ID are recorded.')}</p>
+            <dl className="kv">
+              {type && <><dt>{tr('Bukti', 'Proof')}</dt><dd>{pick(PROOF_LABEL[type])}</dd></>}
+              {type && <><dt>{tr('Dicek ke', 'Checked at')}</dt><dd>{pick(PROOF_SOURCE[type])}</dd></>}
+              <dt>{tr('Waktu', 'Time')}</dt><dd>{fmtDateTime(r.createdAt)}</dd>
+              <dt>Hash</dt><dd><ShortHash hash={r.hash} /></dd>
+              {r.batch && <><dt>Batch</dt><dd>#{r.batch.chainBatchId ?? r.batch.id} · {r.batch.count} {tr('catatan', 'records')} · {tr('bukti Merkle', 'Merkle proof')} {r.proof.length} {tr('langkah', 'steps')}</dd></>}
+              {r.batch && <><dt>Merkle root</dt><dd><ShortHash hash={r.batch.root} /></dd></>}
+              <dt>{tr('Jaringan', 'Network')}</dt><dd>{r.chain?.network || (r.chain?.mode === 'unreachable'
+                ? tr('Node blockchain sedang tidak terhubung', 'The blockchain node is not reachable right now')
+                : tr('Mode lokal (belum dikirim ke blockchain)', 'Local mode (not sent to the blockchain yet)'))}</dd>
+            </dl>
             {r.txUrl && <a className="btn btn--outline" href={r.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={16} />{tr('Lihat di block explorer', 'View on block explorer')}</a>}
+            <details className="explain">
+              <summary>{tr('Apa ini?', 'What is this?')}<Icon name="chevron" size={16} stroke={2.2} /></summary>
+              <p>{tr('Setiap bukti dan perubahan status dicatat sebagai sidik digital (hash). Hash dikumpulkan per jam menjadi satu Merkle root dan ditulis ke blockchain Base, sehingga tidak ada yang bisa mengubahnya diam-diam.', 'Every proof and status change is recorded as a digital fingerprint (hash). Hashes are batched hourly into one Merkle root and written to the Base blockchain, so nobody can quietly change them.')}</p>
+              <p>{tr('Data pribadi Anda tidak pernah ditulis ke blockchain. Yang tercatat hanya hash dan ID samaran.', 'Your personal data is never written to the blockchain. Only hashes and a pseudonymous ID are recorded.')}</p>
+            </details>
           </>
         )}
       </LoadState>

@@ -70,6 +70,10 @@ export function uploadProof(db, ppiuId, groupId, { type, pilgrimIds, ref, file }
   const members = new Set(db.prepare('SELECT id FROM pilgrims WHERE group_id = ?').all(groupId).map((r) => r.id))
   const bad = pilgrimIds.filter((id) => !members.has(id))
   if (bad.length) throw new HttpError(400, `Pilgrims not in this group: ${bad.join(', ')}`)
+  // Bukti yang sudah terverifikasi dikunci: travel tidak bisa menggantinya diam-diam setelah dicek
+  const locked = pilgrimIds.map((id) => db.prepare(`SELECT pi.name FROM proofs p JOIN pilgrims pi ON pi.id = p.pilgrim_id
+    WHERE p.pilgrim_id = ? AND p.type = ? AND p.status = 'verified'`).get(id, type)).filter(Boolean)
+  if (locked.length) throw new HttpError(409, `This proof is already verified and can no longer be replaced: ${locked.map((r) => r.name).join(', ')}`)
 
   const at = nowStamp()
   const contentHash = file ? file.sha256 : contentHashOf(ref)

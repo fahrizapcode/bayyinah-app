@@ -115,12 +115,37 @@ export function AppLayout({ role }) {
     navigate('/')
   }
 
+  const initials = user.displayName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+
+  // Konsol verifikator hanya satu halaman: cukup bilah atas, tanpa sidebar
+  if (role === 'verifier') {
+    return (
+      <div className="app app--top">
+        <header className="apptop">
+          <div className="apptop__in">
+            <Link to="/" aria-label="Bayyinah"><Logo light /></Link>
+            <span className="apptop__title">{tr('Konsol verifikator', 'Verifier console')}</span>
+            <div className="apptop__right">
+              <LangToggle dark />
+              <span className="app__avatar" title={`${user.displayName} · ${user.email}`} aria-label={user.displayName}>{initials}</span>
+              <button className="app__out" onClick={signOut} aria-label={tr('Keluar', 'Sign out')}><Icon name="logout" size={18} /><span className="apptop__outlabel" aria-hidden="true">{tr('Keluar', 'Sign out')}</span></button>
+            </div>
+          </div>
+        </header>
+        <div className="app__main">
+          <Outlet />
+        </div>
+        <Toasts items={toasts} />
+      </div>
+    )
+  }
+
   return (
     <div className="app">
       <aside className="app__side">
         <Link to="/"><Logo light /></Link>
         <div className="app__who">
-          <span className="app__avatar">{user.displayName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
+          <span className="app__avatar">{initials}</span>
           <div>
             <strong>{user.displayName}</strong>
             <small>{role === 'ppiu' ? 'PPIU' : tr('Tim verifikasi', 'Verification team')} · {user.email}</small>

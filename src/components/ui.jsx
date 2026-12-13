@@ -203,6 +203,44 @@ export function CopyButton({ text, label, className = 'btn btn--outline' }) {
   )
 }
 
+// Hash panjang (66 karakter) ditampilkan pendek; tombol di sampingnya menyalin versi lengkapnya
+export function ShortHash({ hash }) {
+  const { tr } = useLang()
+  const [copied, setCopied] = useState(false)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  if (!hash) return null
+  const copy = async () => {
+    if (!(await copyText(hash))) return
+    setCopied(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 1600)
+  }
+  return (
+    <span className="shorthash">
+      <code title={hash}>{hash.slice(0, 12)}…{hash.slice(-8)}</code>
+      <button type="button" className={'iconbtn iconbtn--sm' + (copied ? ' is-copied' : '')} onClick={copy} aria-label={copied ? tr('Tersalin', 'Copied') : tr('Salin hash lengkap', 'Copy full hash')}>
+        <Icon key={copied ? 'ok' : 'copy'} name={copied ? 'check' : 'copy'} size={15} stroke={copied ? 2.4 : 1.8} />
+      </button>
+    </span>
+  )
+}
+
+// Daftar panjang (linimasa, riwayat lencana): tampilkan `limit` butir dulu, sisanya lewat tombol
+export function useShowMore(items, limit = 10) {
+  const { tr } = useLang()
+  const [open, setOpen] = useState(false)
+  const hidden = items.length - limit
+  if (hidden <= 0) return [items, null]
+  const button = (
+    <button type="button" className={'showmore' + (open ? ' is-open' : '')} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      {open ? tr('Tampilkan lebih sedikit', 'Show less') : tr(`Tampilkan ${hidden} lainnya`, `Show ${hidden} more`)}
+      <Icon name="chevron" size={16} stroke={2.2} />
+    </button>
+  )
+  return [open ? items : items.slice(0, limit), button]
+}
+
 export function Progress({ value, total, tone = 'green' }) {
   const pct = total ? Math.round((value / total) * 100) : 0
   return (
