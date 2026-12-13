@@ -161,6 +161,28 @@ function ConfirmDialog({ title, message, details, note, confirmLabel, danger, on
   )
 }
 
+// Salin ke papan klip. navigator.clipboard hanya ada di HTTPS/localhost dan bisa ditolak izinnya,
+// jadi ada cadangan lewat textarea sementara (misalnya saat demo dibuka dari HP lewat http://IP-LAN).
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none'
+    const prev = document.activeElement
+    document.body.appendChild(ta)
+    ta.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch { ok = false }
+    ta.remove()
+    prev?.focus?.({ preventScroll: true })
+    return ok
+  }
+}
+
 // Tombol salin dengan umpan balik "Tersalin" sesaat, supaya pengguna tahu salinannya berhasil
 export function CopyButton({ text, label, className = 'btn btn--outline' }) {
   const { tr } = useLang()
@@ -168,14 +190,10 @@ export function CopyButton({ text, label, className = 'btn btn--outline' }) {
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopied(false), 1800)
-    } catch {
-      // Papan klip tidak tersedia (misalnya bukan HTTPS): biarkan pengguna menyalin manual
-    }
+    if (!(await copyText(text))) return
+    setCopied(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 1800)
   }
   return (
     <button type="button" className={className + (copied ? ' is-copied' : '')} onClick={copy}>
