@@ -28,11 +28,20 @@
   --r-md: 16px;
   --r-sm: 10px;
   --shadow: 0 1px 2px rgba(15, 36, 33, 0.05), 0 8px 24px rgba(15, 36, 33, 0.06);
+
+  /* Gerak: cepat untuk tekan, sedang untuk hover/warna, lebih lambat untuk elemen yang muncul */
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --t-fast: 120ms;
+  --t: 180ms;
+  --t-slow: 260ms;
+  --ring: 0 0 0 3px rgba(231, 181, 74, 0.22);
   color-scheme: light;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* scrollbar-gutter: halaman tidak bergeser saat modal mengunci scroll */
+html { scroll-behavior: smooth; scrollbar-gutter: stable; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 img, svg { max-width: 100%; }
 a { color: inherit; }
@@ -40,7 +49,11 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.15; text-wrap: balance; }
 p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gold-600); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  /* Penanda memuat tetap berputar (pelan), karena itu informasi, bukan hiasan */
+  .spinner { animation: spin 1.6s linear infinite !important; }
+}
 
 .container { width: 100%; max-width: 1200px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
 .muted { color: var(--muted); }
@@ -60,7 +73,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .app__side .logo { height: 32px; }
 
 /* ---------- Tombol ---------- */
-.pill { display: inline-flex; align-items: center; gap: 12px; padding: 6px 6px 6px 20px; border-radius: 999px; border: 0; font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer; transition: transform .15s, box-shadow .15s, background .15s; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 12px; padding: 6px 6px 6px 20px; border-radius: 999px; border: 0; font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer; transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t) var(--ease-out), background-color var(--t) var(--ease-out); white-space: nowrap; }
+.pill__dot { transition: transform var(--t) var(--ease-out); }
 .pill__dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; }
 .pill--gold { background: var(--gold); color: var(--pine-950); }
 .pill--gold .pill__dot { background: var(--pine-950); color: var(--gold); }
@@ -68,8 +82,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .pill--dark { background: var(--pine-900); color: #fff; }
 .pill--dark .pill__dot { background: var(--gold); color: var(--pine-950); }
 .pill--dark:hover { background: var(--pine-800); }
-.pill:active { transform: translateY(1px); }
-.pill:disabled { opacity: .5; cursor: not-allowed; }
+.pill:active:not(:disabled) { transform: scale(0.98); }
+.pill:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .pill--block { width: 100%; justify-content: space-between; }
 
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1px solid transparent; background: none; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; }
@@ -426,8 +440,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .panel .btn--outline { justify-self: start; }
 
 /* ---------- Modal & toast ---------- */
-.modal { position: fixed; inset: 0; z-index: 100; background: rgba(10, 24, 21, 0.55); display: grid; place-items: center; padding: 20px; animation: fade .15s; }
-.modal__box { background: var(--surface); border-radius: var(--r-lg); width: 100%; max-width: 480px; max-height: calc(100vh - 40px); overflow: auto; animation: rise .2s; }
+.modal { position: fixed; inset: 0; z-index: 100; background: rgba(10, 24, 21, 0.55); display: grid; place-items: center; padding: 20px; animation: fade var(--t) var(--ease-out); }
+.modal__box { background: var(--surface); border-radius: var(--r-lg); width: 100%; max-width: 480px; max-height: calc(100vh - 40px); overflow: auto; overscroll-behavior: contain; animation: modal-in var(--t-slow) var(--ease-out); box-shadow: 0 24px 64px rgba(10, 24, 21, 0.28); }
+.modal__box:focus { outline: none; }
+/* Tutup: lebih cepat dari buka (120ms, sama dengan EXIT_MS di ui.jsx) */
+.modal.is-closing { animation: fade-out var(--t-fast) var(--ease-in) forwards; pointer-events: none; }
+.modal.is-closing .modal__box { animation: modal-out var(--t-fast) var(--ease-in) forwards; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(6px) scale(0.985); } }
+@keyframes fade-out { to { opacity: 0; } }
 .modal__box--wide { max-width: 640px; }
 .modal--confirm { z-index: 110; }
 .modal__box--confirm { max-width: 440px; }
@@ -440,7 +461,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .modal__body { padding: 16px 24px 24px; display: grid; gap: 14px; }
 .modal__body > p { color: var(--muted); font-size: 14.5px; }
 @keyframes fade { from { opacity: 0; } }
-@keyframes rise { from { transform: translateY(12px); opacity: 0; } }
 .kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; min-width: 0; }
@@ -450,7 +470,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .wapreview p { font-size: 14.5px; }
 .modal h4 { font-size: 15px; }
 .toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 120; display: grid; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
-.toast { display: flex; gap: 8px; align-items: center; background: var(--pine-950); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); animation: rise .2s; }
+/* Toast hidup 3200ms (store.jsx): muncul, lalu memudar di 200ms terakhir sebelum dihapus */
+.toast { display: flex; gap: 8px; align-items: center; justify-self: center; background: var(--pine-950); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); animation: toast-in var(--t-slow) var(--ease-out), toast-out 200ms var(--ease-in) 3000ms forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
 .toast .icon { color: var(--gold); flex: none; }
 
 /* ---------- Aplikasi (PPIU & verifikator) ---------- */
@@ -470,8 +493,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .app__out:hover { color: #fff; }
 
 /* ---------- Data dari server ---------- */
-.loadstate { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 40px 20px; color: var(--muted); font-size: 14.5px; text-align: center; }
-.loadstate--error { flex-direction: column; color: var(--bad); background: var(--bad-bg); border-radius: var(--r-md); padding: 24px; }
+/* Penanda memuat baru tampil setelah 200ms: muatan cepat tidak berkedip */
+.loadstate { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 40px 20px; color: var(--muted); font-size: 14.5px; text-align: center; animation: fade var(--t) var(--ease-out) 200ms both; }
+.loadstate--error { flex-direction: column; color: var(--bad); background: var(--bad-bg); border-radius: var(--r-md); padding: 24px; animation: fade var(--t) var(--ease-out) both; }
 .loadstate--error p { color: var(--ink); max-width: 36em; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--gold-600); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -569,6 +593,78 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .badmark { color: var(--warn); }
 .rejectbox { display: grid; gap: 12px; padding: 16px; background: var(--bad-bg); border-radius: var(--r-md); }
 
+/* ---------- Interaksi: transisi, tekan, hover, fokus ----------
+   Hanya warna, bayangan, opacity, dan transform yang dianimasikan (tanpa transition-all).
+   Hover dibungkus @media (hover: hover) supaya tidak "menempel" setelah disentuh di HP;
+   umpan balik sentuh datang dari :active. */
+.btn, .iconbtn, .linkbtn, .back, .nav__login, .nav__links a, .footer a, .app__nav a, .app__out,
+.chips button, .finder__tabs button, .segmented button, .langtoggle button,
+.bigproof__check, .qitem, .dirrow, .dot-arrow, .hash, .status, .drop, .otp input, .ppiucard {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--t);
+  transition-timing-function: var(--ease-out);
+}
+.dirrow__go { transition: transform var(--t) var(--ease-out), color var(--t) var(--ease-out); }
+.table td { transition: background-color var(--t) var(--ease-out); }
+.progress span { transition: width .5s var(--ease-out); }
+
+/* Tekan: sedikit mengecil, cepat, lalu kembali */
+.btn:active:not(:disabled), .iconbtn:active:not(:disabled), .nav__login:active, .bigproof__check:active,
+.chips button:active, .finder__tabs button:active, .segmented button:active, .langtoggle button:active, .app__out:active {
+  transform: scale(0.96);
+  transition-duration: var(--t-fast);
+}
+.qitem:active, .dirrow:active, .ppiucard:active { transform: scale(0.99); transition-duration: var(--t-fast); }
+
+.btn:disabled, .iconbtn:disabled, .chips button:disabled, .segmented button:disabled, .bigproof__check:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .pill--gold:hover .pill__dot, .pill--dark:hover .pill__dot { transform: translateX(2px); }
+  .btn--outline:hover { background: var(--paper); }
+  .linkbtn:hover { color: var(--pine-900); }
+  .nav__login:hover { background: var(--pine-700); }
+  .nav--dark .nav__login:hover { background: rgba(255, 255, 255, 0.2); }
+  .chips button:not(.is-on):hover { border-color: var(--pine-600); }
+  .finder__tabs button:not(.is-on):hover, .segmented button:not(.is-on):hover { color: var(--ink); }
+  .langtoggle button:not(.is-on):hover { color: var(--ink); }
+  .langtoggle--dark button:not(.is-on):hover, .nav--dark .langtoggle button:not(.is-on):hover { color: #fff; }
+  .qitem:not(.is-on):hover { border-color: var(--pine-600); }
+  .ppiucard:hover { transform: translateY(-2px); }
+  .dirrow:hover .dirrow__go { transform: translateX(3px); color: var(--ink); }
+  .table tbody tr:hover td { background: #fafbf9; }
+  .field input:hover:not(:focus):not(:disabled), .field select:hover:not(:focus), .field textarea:hover:not(:focus) { border-color: #cbd3cd; }
+}
+
+/* Fokus keyboard: cincin emas yang sama di semua kontrol */
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible, .otp input:focus-visible, .search input:focus-visible { outline: none; }
+.search input:focus { box-shadow: var(--ring); background: var(--surface); border-color: var(--gold-600); }
+.finder .field input:focus { background: var(--surface); }
+/* Kotak unggah: input aslinya tersembunyi, jadi fokusnya ditampilkan di kotaknya */
+.drop:focus-within { border-color: var(--gold-600); box-shadow: var(--ring); }
+.cellbtn:focus-visible { outline: none; }
+.cellbtn:focus-visible .status { box-shadow: 0 0 0 2px var(--gold-600); }
+.hashbtn:focus-visible { outline: none; }
+.hashbtn:focus-visible .hash { box-shadow: 0 0 0 2px var(--gold-600); }
+
+/* Salin ke papan klip: tanda centang sebentar */
+.btn.is-copied { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
+.btn.is-copied .icon { animation: pop var(--t-slow) var(--ease-out); }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Penanda menu aktif di navbar desktop: garis emas yang tumbuh dari tengah */
+.nav__links a { position: relative; }
+.nav__links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px; background: var(--gold); transform: scaleX(0); transition: transform var(--t-slow) var(--ease-out); }
+.nav__links a.active::after { transform: scaleX(1); }
+@media (hover: hover) { .nav__links a:hover::after { transform: scaleX(0.4); } .nav__links a.active:hover::after { transform: scaleX(1); } }
+
+/* Panel yang terbuka karena aksi pengguna (form tolak, info setelah unggah) muncul halus */
+.rejectbox, .okline, .formerror, .confirm__note { animation: fade-up var(--t) var(--ease-out); }
+@keyframes fade-up { from { opacity: 0; transform: translateY(4px); } }
+
 /* ---------- Responsif ---------- */
 @media (max-width: 1080px) {
   .proofgrid { grid-template-columns: repeat(2, 1fr); }
@@ -581,8 +677,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 }
 @media (max-width: 900px) {
   .nav__links { display: none; position: absolute; top: 72px; left: 0; right: 0; flex-direction: column; gap: 0; margin: 0; padding: 8px 20px 16px; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
-  .nav__links.is-open { display: flex; }
+  .nav__links.is-open { display: flex; animation: menu-in var(--t) var(--ease-out); }
   .nav__links a { padding: 12px 0; opacity: 1; border-bottom: 1px solid var(--line); }
+  .nav__links a::after { display: none; }
+  .nav__links a.active { color: var(--pine-700); font-weight: 800; }
   .nav__burger { display: inline-grid; }
   .nav__login { display: none; }
   .split, .regsplit, .twocol, .statusgrid, .dirlayout, .formgrid { grid-template-columns: 1fr; }
@@ -628,4 +726,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .kv dd { margin-bottom: 8px; }
   .split__mini { flex-direction: column; gap: 14px; }
   .langtoggle .icon { display: none; }
+  /* Target sentuh lebih besar di HP */
+  .langtoggle button { padding: 6px 10px; }
+  .iconbtn { width: 40px; height: 40px; }
+  .chips button { padding: 9px 14px; }
 }
