@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { BadgeChip, useShowMore, Disclaimer, HashLine, LoadState, Progress, QRCode, badgeUrl } from '../components/ui'
+import { BackButton, BadgeChip, useShowMore, Disclaimer, HashLine, LoadState, Progress, QRCode, badgeUrl } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { effectiveStatus, departLabel } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -25,7 +25,6 @@ export default function PpiuPublic() {
   return (
     <div className="page">
       <div className="container">
-        <Link to="/ppiu" className="back"><Icon name="arrowLeft" size={16} />{tr('Semua travel', 'All agencies')}</Link>
         <LoadState res={res}>{res.data && <PpiuBody data={res.data} tr={tr} pick={pick} fmtDate={fmtDate} fmtDateTime={fmtDateTime} />}</LoadState>
         <Disclaimer />
       </div>
@@ -40,8 +39,9 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
     <>
       <section className={'badgehero badgehero--' + p.badge}>
         <div className="badgehero__main">
+          <BackButton to="/ppiu" label={tr('Kembali ke semua travel', 'Back to all agencies')} />
           <span className="ppiucard__mono ppiucard__mono--lg">{p.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
-          <div>
+          <div className="badgehero__title">
             <h1>{p.name}</h1>
             <p>{p.city} · {tr('Izin PPIU', 'PPIU license')} {p.license}{p.since ? <> · {tr('berdiri', 'founded')} {p.since}</> : null}</p>
             <div className="badgehero__status">

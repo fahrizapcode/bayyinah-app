@@ -106,6 +106,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .rowactions { display: flex; gap: 12px; align-items: center; justify-content: flex-end; white-space: nowrap; }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; margin-bottom: 18px; }
 .back:hover { color: var(--ink); }
+/* Tombol kembali sebaris judul: kotak membulat di kiri, subjudul tetap rata dengan teks judul */
+.backbtn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
+@media (hover: hover) { .backbtn:hover { border-color: var(--pine-700); background: var(--paper); } }
+.backbtn:active { transform: scale(0.96); }
+.titled { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; align-items: center; }
+.titled > :not(.backbtn) { grid-column: 2; }
+.titled > h1 { grid-row: 1; }
+.titled--note { margin-bottom: 18px; }
+.titled--note > .viewas { margin: 0; }
 
 /* ---------- Status & lencana ---------- */
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
@@ -382,6 +391,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .badgehero--revoked { background: linear-gradient(135deg, #fff, var(--bad-bg)); border-color: #f1c3bd; }
 .badgehero--attention { background: linear-gradient(135deg, #fff, var(--warn-bg)); border-color: #f1d7a4; }
 .badgehero__main { display: flex; gap: 20px; align-items: flex-start; min-width: 0; }
+.badgehero__main > .backbtn { margin-right: -4px; } /* sebaris judul: tingginya sama dengan baris h1 */
 .badgehero h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
 .badgehero__main p { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .badgehero__status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
@@ -849,7 +859,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .footer__base { flex-direction: column; gap: 6px; margin-top: 28px; }
   .row2, .row3, .pickpeople__list { grid-template-columns: 1fr; }
   .badgehero, .badgepanel { flex-direction: column; }
-  .badgehero__main { flex-direction: column; }
+  /* HP: tombol kembali dan inisial sebaris, nama travel di bawahnya */
+  .badgehero__main { flex-wrap: wrap; align-items: center; gap: 14px; }
+  .badgehero__title { flex-basis: 100%; }
   .badgehero__qr, .badgepanel__qr { justify-items: start; }
   .dirrow { flex-wrap: wrap; }
   .dirrow__meta { justify-items: start; width: 100%; padding-left: 60px; }
