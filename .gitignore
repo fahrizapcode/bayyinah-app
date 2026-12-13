@@ -27,3 +27,5 @@ contracts/ignition/deployments/chain-31337/
 # Backend
 server/data/
 server/uploads/
+
+.vercel

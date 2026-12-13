@@ -1,0 +1,14 @@
+# Hanya frontend yang di-deploy ke Vercel. Backend, kontrak, data, dan rahasia tidak boleh ikut terunggah.
+server/
+contracts/
+scripts/
+.claude/
+node_modules/
+dist/
+.env
+.env.*
+**/.env
+**/.env.*
+*.log
+*.db
+*.db-*
