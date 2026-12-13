@@ -50,7 +50,7 @@ const EXIT_MS = 120
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // Menjalankan animasi tutup dulu, baru memanggil onDone (langsung bila pengguna memilih gerak dikurangi)
-function useClosing(onDone) {
+export function useClosing(onDone) {
   const [closing, setClosing] = useState(false)
   const doneRef = useRef(onDone)
   doneRef.current = onDone
@@ -69,7 +69,7 @@ function useClosing(onDone) {
 }
 
 // Fokus pindah ke dialog saat dibuka, lalu kembali ke tombol pembukanya saat ditutup
-function useDialogFocus(ref, enabled = true) {
+export function useDialogFocus(ref, enabled = true) {
   useEffect(() => {
     if (!enabled) return
     const opener = document.activeElement

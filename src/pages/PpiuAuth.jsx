@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { PillButton, QRCode } from '../components/ui'
+import { LangToggle, Logo, PillButton, QRCode } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import { api } from '../lib/api'
@@ -24,11 +24,7 @@ export function PpiuRegister() {
       const { password2: _confirm, since, ...rest } = form
       setDone(await api('/ppius/register', { method: 'POST', body: { ...rest, ...(since ? { since: Number(since) } : {}) } }))
     } catch (err) {
-      setError(err.status === 409
-        ? (/email/i.test(err.message)
-          ? tr('Email ini sudah terdaftar di Bayyinah.', 'This email is already registered on Bayyinah.')
-          : tr('Nomor izin ini sudah terdaftar di Bayyinah.', 'This license number is already registered on Bayyinah.'))
-        : err.message)
+      setError(err.message) // pesan dari server sudah sesuai bahasa yang dipilih
     } finally {
       setBusy(false)
     }
@@ -65,7 +61,7 @@ export function PpiuRegister() {
                 </li>
               ))}
             </ol>
-            <PillButton to="/mitra/masuk" className="pill--block">{tr('Ke halaman masuk', 'Go to sign in')}</PillButton>
+            <PillButton to="/masuk" className="pill--block">{tr('Ke halaman masuk', 'Go to sign in')}</PillButton>
           </div>
         </div>
       </div>
@@ -114,20 +110,22 @@ export function PpiuRegister() {
           </label>
           {error && <p className="formerror" role="alert">{error}</p>}
           <PillButton type="submit" className="pill--block" disabled={busy}>{tr('Kirim pendaftaran', 'Submit registration')}</PillButton>
-          <p className="muted small center">{tr('Sudah punya akun?', 'Already have an account?')} <Link to="/mitra/masuk">{tr('Masuk', 'Sign in')}</Link></p>
+          <p className="muted small center">{tr('Sudah punya akun?', 'Already have an account?')} <Link to="/masuk">{tr('Masuk', 'Sign in')}</Link></p>
         </form>
       </div>
     </div>
   )
 }
 
-/* ---------- Masuk PPIU / verifikator: kata sandi + 2FA ---------- */
+/* ---------- Halaman masuk: PPIU atau verifikator, kata sandi + 2FA ---------- */
 const HOME = { ppiu: '/mitra', verifier: '/verifikator' }
 
-export function StaffLogin({ role = 'ppiu' }) {
+export function SignIn() {
   const { tr } = useLang()
   const { setSession } = useStore()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const role = params.get('peran') === 'verifikator' ? 'verifier' : 'ppiu'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [step, setStep] = useState(null) // { challenge, demoCode }
@@ -135,66 +133,105 @@ export function StaffLogin({ role = 'ppiu' }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const switchRole = (next) => {
+    if (next === role) return
+    setParams(next === 'verifier' ? { peran: 'verifikator' } : {}, { replace: true })
+    setStep(null)
+    setError('')
+  }
+
   const run = async (fn) => {
     setBusy(true)
     setError('')
     try {
       await fn()
     } catch (err) {
-      if (err.status === 403 && /being reviewed/.test(err.message)) setError(tr('Pendaftaran Anda masih diperiksa verifikator. Anda bisa masuk setelah disetujui.', err.message))
-      else if (err.status === 403) setError(tr('Akun travel ini tidak aktif.', err.message))
-      else if (err.status === 401 && /incorrect/.test(err.message)) setError(tr('Email atau kata sandi salah.', err.message))
-      else setError(err.message)
+      setError(err.message) // pesan dari server sudah sesuai bahasa yang dipilih
     } finally {
       setBusy(false)
     }
   }
 
-  const title = role === 'ppiu' ? tr('Masuk dasbor PPIU', 'Sign in to the agency dashboard') : tr('Masuk konsol verifikator', 'Sign in to the verifier console')
+  // Akun tidak cocok dengan peran yang dipilih: kembali ke langkah pertama dengan peran yang benar
+  const wrongRole = (actual) => {
+    setParams(actual === 'verifier' ? { peran: 'verifikator' } : {}, { replace: true })
+    setStep(null)
+    setError(actual === 'verifier'
+      ? tr('Ini akun verifikator, jadi pilihan sudah dipindah ke "Verifikator". Tekan Lanjut untuk masuk lagi.', 'This is a verifier account, so the choice has moved to "Verifier". Press Continue to sign in again.')
+      : tr('Ini akun PPIU, jadi pilihan sudah dipindah ke "PPIU / travel". Tekan Lanjut untuk masuk lagi.', 'This is an agency account, so the choice has moved to "Agency". Press Continue to sign in again.'))
+  }
+
+  const roles = [
+    { id: 'ppiu', icon: 'plane', label: tr('PPIU / travel', 'Agency') },
+    { id: 'verifier', icon: 'check', label: tr('Verifikator', 'Verifier') },
+  ]
 
   return (
-    <div className="page page--narrow">
-      <div className="container">
-        <div className="authcard">
+    <div className="signin">
+      <aside className="signin__art">
+        {/* Ilustrasi sementara; ganti file public/images/masuk.webp dengan gambar final */}
+        <img src="/images/masuk.webp" alt="" width="825" height="1024" />
+        <div className="signin__caption">
+          <p lang="ar" className="signin__ar">البيّنة</p>
+          <p>{tr('Setiap bukti dicek ke sumber aslinya sebelum jamaah melihatnya.', 'Every proof is checked at its source before pilgrims see it.')}</p>
+        </div>
+      </aside>
+
+      <main className="signin__main">
+        <div className="signin__top">
+          <Link to="/" aria-label={tr('Kembali ke beranda', 'Back to home')}><Logo /></Link>
+          <LangToggle />
+        </div>
+
+        <div className="signin__form">
           {!step ? (
             <>
-              <span className="authcard__icon"><Icon name="lock" size={24} /></span>
-              <h1>{title}</h1>
+              <h1>{tr('Masuk ke Bayyinah', 'Sign in to Bayyinah')}</h1>
+              <p className="muted">{role === 'ppiu'
+                ? tr('Kelola grup keberangkatan dan unggah bukti pemesanan jamaah.', 'Manage departure groups and upload pilgrim booking proof.')
+                : tr('Periksa bukti yang masuk dan tinjau pendaftaran travel.', 'Review incoming proof and agency registrations.')}</p>
+              <div className="segmented signin__roles" role="radiogroup" aria-label={tr('Masuk sebagai', 'Sign in as')}>
+                {roles.map((r) => (
+                  <button key={r.id} type="button" role="radio" aria-checked={role === r.id} className={role === r.id ? 'is-on' : ''} onClick={() => switchRole(r.id)}>
+                    <Icon name={r.icon} size={16} /> {r.label}
+                  </button>
+                ))}
+              </div>
               <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => {
                 const r = await api('/auth/login', { method: 'POST', body: { email, password } })
                 setStep(r)
                 setCode(r.demoCode || '')
               }) }}>
-                <label className="field"><span>Email</span><input id="login-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-                <label className="field"><span>{tr('Kata sandi', 'Password')}</span><input id="login-pass" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+                <label className="field"><span>Email</span><input id="login-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+                <label className="field"><span>{tr('Kata sandi', 'Password')}</span><input id="login-pass" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
                 {error && <p className="formerror" role="alert">{error}</p>}
-                <PillButton type="submit" className="pill--block" disabled={busy}>{tr('Lanjut', 'Continue')}</PillButton>
+                <PillButton type="submit" disabled={busy}>{busy ? tr('Memeriksa…', 'Checking…') : tr('Lanjut', 'Continue')}</PillButton>
               </form>
-              {role === 'ppiu'
-                ? <p className="muted small center">{tr('Belum terdaftar?', 'Not registered?')} <Link to="/mitra/daftar">{tr('Daftarkan travel', 'Register your agency')}</Link></p>
-                : <p className="muted small center"><Link to="/mitra/masuk">{tr('Masuk sebagai PPIU', 'Sign in as an agency')}</Link></p>}
+              {role === 'ppiu' && <p className="muted small center">{tr('Belum terdaftar?', 'Not registered?')} <Link to="/mitra/daftar">{tr('Daftarkan travel', 'Register your agency')}</Link></p>}
             </>
           ) : (
             <>
               <span className="authcard__icon"><Icon name="shield" size={24} /></span>
               <h1>{tr('Verifikasi dua langkah', 'Two-step verification')}</h1>
-              <p>{tr('Masukkan 6 angka dari aplikasi autentikator Anda.', 'Enter the 6 digits from your authenticator app.')}</p>
+              <p className="muted">{tr('Masukkan 6 angka dari aplikasi autentikator Anda.', 'Enter the 6 digits from your authenticator app.')}</p>
               <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => {
                 const r = await api('/auth/2fa', { method: 'POST', body: { challenge: step.challenge, code } })
-                if (r.user.role !== role) throw new Error(tr('Akun ini bukan akun untuk halaman ini.', 'This account is not for this page.'))
+                if (r.user.role !== role) return wrongRole(r.user.role)
                 setSession({ staff: r })
                 navigate(HOME[role], { replace: true })
               }) }}>
                 <label className="field field--lg"><span>{tr('Kode 2FA', '2FA code')}</span><input id="login-2fa" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></label>
                 {step.demoCode && <p className="muted small">{tr('Mode demo: kode dari aplikasi autentikator sudah diisikan.', 'Demo mode: the authenticator code has been filled in.')}</p>}
                 {error && <p className="formerror" role="alert">{error}</p>}
-                <PillButton type="submit" className="pill--block" disabled={busy}>{tr('Masuk', 'Sign in')}</PillButton>
+                <PillButton type="submit" disabled={busy}>{tr('Masuk', 'Sign in')}</PillButton>
               </form>
-              <button className="linkbtn" onClick={() => setStep(null)}>{tr('Kembali', 'Back')}</button>
+              <button className="linkbtn" onClick={() => { setStep(null); setError('') }}>{tr('Kembali', 'Back')}</button>
             </>
           )}
         </div>
-      </div>
+
+        <p className="signin__foot muted small">{tr('Bayyinah tidak memegang dana jamaah.', 'Bayyinah never holds pilgrim funds.')}</p>
+      </main>
     </div>
   )
 }

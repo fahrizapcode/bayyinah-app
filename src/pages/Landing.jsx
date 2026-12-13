@@ -10,14 +10,11 @@ export default function Landing() {
   const { tr, pick } = useLang()
   const ppius = useResource(() => api('/ppius'), []).data || []
   const navigate = useNavigate()
-  const [tab, setTab] = useState('status')
-  const [code, setCode] = useState('')
   const [q, setQ] = useState('')
 
   const submit = (e) => {
     e.preventDefault()
-    if (tab === 'status') navigate('/cek' + (code ? '?kode=' + encodeURIComponent(code.trim()) : ''))
-    else navigate('/ppiu' + (q ? '?q=' + encodeURIComponent(q.trim()) : ''))
+    navigate('/ppiu' + (q ? '?q=' + encodeURIComponent(q.trim()) : ''))
   }
 
   const proofCards = {
@@ -27,13 +24,26 @@ export default function Landing() {
     visa: { tone: 'night', due: 'H-10', note: tr('Batas peringatan Kemenag', 'Ministry warning threshold') },
   }
 
+  // Perbandingan per masalah: keadaan sekarang vs dengan Bayyinah
   const reasons = [
-    { icon: 'search', t: tr('Dicek ke sumber asli', 'Checked at the source'), d: tr('Kode booking dicocokkan ke maskapai, kontrak hotel ke QR Nusuk. Bukan sekadar data yang diketik travel.', 'Booking codes are matched with the airline and hotel contracts with the Nusuk QR, not just data typed in by the agency.') },
-    { icon: 'users', t: tr('Per jamaah, bukan per travel', 'Per pilgrim, not per agency'), d: tr('Bukan hanya "apakah travel ini resmi?", tapi "apakah tiket dan hotel saya sudah ada?".', 'Not just "is this agency licensed?" but "do my ticket and hotel exist?".') },
-    { icon: 'wallet', t: tr('Tidak memegang dana', 'Never holds funds'), d: tr('Uang tetap di rekening penampungan PPIU. Kami hanya mencatat dan memverifikasi.', "Money stays in the agency's escrow account. We only record and verify.") },
-    { icon: 'bell', t: tr('Peringatan sebelum terlambat', 'Warnings before it is too late'), d: tr('Jamaah diberi tahu kalau bukti belum ada mendekati keberangkatan, saat masih sempat bertindak.', 'Pilgrims are alerted when proof is missing near departure, while there is still time to act.') },
-    { icon: 'lock', t: tr('Riwayat tidak bisa dihapus', 'History cannot be erased'), d: tr('Setiap bukti dan perubahan status dicatat on-chain. Tetap bisa dicek walau perusahaan ini tutup.', 'Every proof and status change is recorded on-chain, and stays checkable even if this company closes.') },
-    { icon: 'whatsapp', t: tr('Sampai ke keluarga lewat WhatsApp', 'Reaches family on WhatsApp'), d: tr('Tanpa instal aplikasi. Anak yang membiayai orang tuanya bisa ikut memantau.', 'No app to install. Children paying for their parents can follow along.') },
+    { icon: 'search', t: tr('Sumber bukti', 'Source of proof'),
+      without: tr('Percaya data yang diketik travel sendiri.', 'Trusting data the agency typed in itself.'),
+      with: tr('Kode booking dicocokkan ke maskapai, kontrak hotel ke QR Nusuk.', 'Booking codes matched with the airline, hotel contracts with the Nusuk QR.') },
+    { icon: 'users', t: tr('Yang dicek', 'What is checked'),
+      without: tr('Hanya tahu travel-nya berizin resmi.', 'Only knowing the agency is licensed.'),
+      with: tr('Tiket, hotel, dan visa atas nama Anda sendiri.', 'The ticket, hotels, and visa in your own name.') },
+    { icon: 'wallet', t: tr('Setoran', 'Payments'),
+      without: tr('Membayar berbulan-bulan tanpa tahu uangnya sudah jadi apa.', 'Paying for months without knowing what the money became.'),
+      with: tr('Setiap setoran tercatat. Uang tetap di rekening penampungan PPIU, kami tidak memegangnya.', "Every payment is recorded. Money stays in the agency's escrow account; we never hold it.") },
+    { icon: 'bell', t: tr('Waktu tahu masalah', 'When problems surface'),
+      without: tr('Ketahuan beberapa hari sebelum berangkat.', 'Found out days before departure.'),
+      with: tr('Diperingatkan sejak batas bukti H-60, saat masih sempat bertindak.', 'Warned from the D-60 proof deadline, while there is still time to act.') },
+    { icon: 'lock', t: tr('Riwayat', 'History'),
+      without: tr('Catatan bisa diubah, atau hilang bersama travel-nya.', 'Records can be edited, or vanish with the agency.'),
+      with: tr('Dicatat on-chain dan tetap bisa dicek walau perusahaan ini tutup.', 'Recorded on-chain, still checkable even if this company closes.') },
+    { icon: 'whatsapp', t: tr('Keluarga', 'Family'),
+      without: tr('Hanya bisa bertanya ke travel dan menunggu jawaban.', 'Can only ask the agency and wait for a reply.'),
+      with: tr('Ikut memantau lewat tautan WhatsApp, tanpa instal aplikasi.', 'Follows along through a WhatsApp link, no app to install.') },
   ]
 
   const steps = [
@@ -71,36 +81,15 @@ export default function Landing() {
           </p>
           <PillButton to="/cek">{tr('Cek status saya', 'Check my status')}</PillButton>
 
-          <form className="finder" onSubmit={submit}>
-            <div className="finder__tabs" role="tablist">
-              <button type="button" role="tab" aria-selected={tab === 'status'} className={tab === 'status' ? 'is-on' : ''} onClick={() => setTab('status')}>
-                {tr('Status jamaah', 'Pilgrim status')}
-              </button>
-              <button type="button" role="tab" aria-selected={tab === 'ppiu'} className={tab === 'ppiu' ? 'is-on' : ''} onClick={() => setTab('ppiu')}>
-                {tr('Lencana travel', 'Agency badge')}
-              </button>
+          <form className="finder" onSubmit={submit} role="search">
+            <p className="finder__title"><Icon name="shield" size={16} /> {tr('Cek lencana travel', 'Check an agency badge')}</p>
+            <div className="finder__row">
+              <label className="field field--grow">
+                <span>{tr('Nama travel atau nomor izin PPIU', 'Agency name or license number')}</span>
+                <input id="hero-ppiu" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('contoh: Al-Hijrah Wisata', 'e.g. Al-Hijrah Wisata')} />
+              </label>
+              <PillButton type="submit" icon="search">{tr('Cari', 'Search')}</PillButton>
             </div>
-            {tab === 'status' ? (
-              <div className="finder__row">
-                <label className="field">
-                  <span>{tr('Kode dari WhatsApp', 'Code from WhatsApp')}</span>
-                  <input id="hero-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={tr('contoh: BYN-7K2Q', 'e.g. BYN-7K2Q')} />
-                </label>
-                <label className="field">
-                  <span>{tr('Nomor HP terdaftar', 'Registered phone')}</span>
-                  <input id="hero-phone" inputMode="tel" placeholder="0812 xxxx xxxx" />
-                </label>
-                <PillButton type="submit" icon="search">{tr('Cek', 'Check')}</PillButton>
-              </div>
-            ) : (
-              <div className="finder__row">
-                <label className="field field--grow">
-                  <span>{tr('Nama travel atau nomor izin PPIU', 'Agency name or license number')}</span>
-                  <input id="hero-ppiu" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Nama travel atau nomor izin', 'Agency name or license number')} />
-                </label>
-                <PillButton type="submit" icon="search">{tr('Cari', 'Search')}</PillButton>
-              </div>
-            )}
           </form>
         </div>
       </section>
@@ -128,8 +117,8 @@ export default function Landing() {
                   </ul>
                 </div>
                 <div className="proofcard__foot">
-                  <span><small>{tr('Batas bukti', 'Proof due')}</small><b>{proofCards[t].due}</b></span>
-                  <span className="dot-arrow"><Icon name="arrow" size={15} stroke={2.2} /></span>
+                  <small>{tr('Batas bukti', 'Proof due')}</small>
+                  <b>{proofCards[t].due}</b>
                 </div>
               </article>
             ))}
@@ -175,13 +164,18 @@ export default function Landing() {
               <PillButton to="/ppiu">{tr('Cek lencana travel', 'Check an agency badge')}</PillButton>
             </div>
           </div>
-          <div className="reasons">
+          <div className="compare">
+            <div className="compare__head" aria-hidden="true">
+              <span />
+              <span>{tr('Tanpa Bayyinah', 'Without Bayyinah')}</span>
+              <span>{tr('Dengan Bayyinah', 'With Bayyinah')}</span>
+            </div>
             {reasons.map((r) => (
-              <article key={r.t} className="reason">
-                <span className="reason__icon"><Icon name={r.icon} size={20} /></span>
-                <h3>{r.t}</h3>
-                <p>{r.d}</p>
-              </article>
+              <div key={r.t} className="compare__row">
+                <h3><Icon name={r.icon} size={18} /> {r.t}</h3>
+                <p className="compare__without"><Icon name="x" size={15} stroke={2.4} /><span><b>{tr('Tanpa Bayyinah', 'Without Bayyinah')}: </b>{r.without}</span></p>
+                <p className="compare__with"><Icon name="check" size={15} stroke={2.6} /><span><b>{tr('Dengan Bayyinah', 'With Bayyinah')}: </b>{r.with}</span></p>
+              </div>
             ))}
           </div>
         </div>
