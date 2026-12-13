@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { BadgeChip, Disclaimer, HashLine, LoadState, Progress, QRCode, badgeUrl } from '../components/ui'
+import { BadgeChip, useShowMore, Disclaimer, HashLine, LoadState, Progress, QRCode, badgeUrl } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { effectiveStatus, departLabel } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -35,6 +35,7 @@ export default function PpiuPublic() {
 
 function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
   const { ppiu: p, groups: active, history } = data
+  const [historyShown, historyMore] = useShowMore(history, 10)
   return (
     <>
       <section className={'badgehero badgehero--' + p.badge}>
@@ -93,7 +94,7 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
           <p className="muted">{tr('Tercatat on-chain di Base. Tidak bisa diubah oleh travel maupun Bayyinah.', 'Recorded on-chain on Base. Cannot be changed by the agency or by Bayyinah.')}</p>
           {history.length === 0 && <p className="muted">{tr('Belum ada riwayat.', 'No history yet.')}</p>}
           <ol className="timeline">
-            {history.map((h) => (
+            {historyShown.map((h) => (
               <li key={h.hash} className={'timeline__item timeline__item--' + h.badge}>
                 <span className="timeline__dot" />
                 <div>
@@ -105,6 +106,7 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
               </li>
             ))}
           </ol>
+          {historyMore}
         </section>
       </div>
     </>
