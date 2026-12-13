@@ -25,6 +25,15 @@ export class ApiError extends Error {
   }
 }
 
+// Bahasa aktif (disimpan oleh i18n); pesan error dari server dipilih sesuai bahasa ini
+const isEnglish = () => {
+  try {
+    return localStorage.getItem('bayyinah-lang') === 'en'
+  } catch {
+    return false
+  }
+}
+
 // auth: 'staff' (PPIU / verifikator), 'pilgrim', atau kosong untuk endpoint publik
 export async function api(path, { method = 'GET', body, form, auth } = {}) {
   const headers = {}
@@ -37,10 +46,13 @@ export async function api(path, { method = 'GET', body, form, auth } = {}) {
   try {
     res = await fetch('/api' + path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) })
   } catch {
-    throw new ApiError(0, 'Cannot reach the Bayyinah server. Make sure it is running on port 4000.')
+    throw new ApiError(0, isEnglish() ? 'Cannot reach the Bayyinah server. Check your connection and try again.' : 'Server Bayyinah tidak bisa dihubungi. Periksa koneksi Anda lalu coba lagi.')
   }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`)
+  if (!res.ok) {
+    const message = isEnglish() ? data.error : data.errorId || data.error
+    throw new ApiError(res.status, message || (isEnglish() ? `Request failed (${res.status})` : `Permintaan gagal (${res.status})`))
+  }
   return data
 }
 
