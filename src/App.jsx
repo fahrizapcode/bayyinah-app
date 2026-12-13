@@ -1,16 +1,17 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout, PublicLayout } from './components/Layout'
 import Landing from './pages/Landing'
 import PpiuDirectory from './pages/PpiuDirectory'
 import PpiuPublic from './pages/PpiuPublic'
 import { JamaahAccess, JamaahOtp, JamaahStatus, PpiuPilgrimView } from './pages/Jamaah'
-import { PpiuRegister, StaffLogin } from './pages/PpiuAuth'
+import { PpiuRegister, SignIn } from './pages/PpiuAuth'
 import { GroupDetail, GroupNew, PpiuDashboard } from './pages/PpiuApp'
 import Verifier from './pages/Verifier'
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/masuk" element={<SignIn />} />
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/ppiu" element={<PpiuDirectory />} />
@@ -19,8 +20,9 @@ export default function App() {
         <Route path="/s/:token" element={<JamaahOtp />} />
         <Route path="/s/:token/status" element={<JamaahStatus />} />
         <Route path="/mitra/daftar" element={<PpiuRegister />} />
-        <Route path="/mitra/masuk" element={<StaffLogin role="ppiu" />} />
-        <Route path="/verifikator/masuk" element={<StaffLogin role="verifier" />} />
+        {/* Alamat lama tetap jalan */}
+        <Route path="/mitra/masuk" element={<Navigate to="/masuk" replace />} />
+        <Route path="/verifikator/masuk" element={<Navigate to="/masuk?peran=verifikator" replace />} />
         <Route path="*" element={<Landing />} />
       </Route>
       <Route element={<AppLayout role="ppiu" />}>

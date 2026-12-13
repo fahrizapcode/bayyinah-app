@@ -67,7 +67,12 @@ test('staff routes require the right role', async () => {
   await request(app).get('/api/ppiu/overview').expect(401)
   const pilgrim = await pilgrimLogin('ahmad')
   await request(app).get('/api/verifier/queue').set('authorization', 'Bearer ' + pilgrim).expect(403)
-  await request(app).post('/api/auth/login').send({ email: 'admin@alhijrah-wisata.co.id', password: 'wrong' }).expect(401)
+  const wrong = await request(app).post('/api/auth/login').send({ email: 'admin@alhijrah-wisata.co.id', password: 'wrong' }).expect(401)
+  // Pesan error dikirim dalam dua bahasa: `error` (Inggris) dan `errorId` (Indonesia)
+  assert.equal(wrong.body.error, 'Email or password is incorrect')
+  assert.equal(wrong.body.errorId, 'Email atau kata sandi salah')
+  const invalid = await request(app).post('/api/ppius/register').send({ name: 'AB', email: 'x' }).expect(400)
+  assert.match(invalid.body.errorId, /Nama minimal 3 karakter/)
 })
 
 test('upload → review → pilgrim sees verified → record is provable in a Merkle batch', async () => {
