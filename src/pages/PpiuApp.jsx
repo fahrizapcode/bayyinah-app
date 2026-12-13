@@ -90,7 +90,7 @@ function DashboardBody({ ppiu: me, groups: gs }) {
           <h2>{tr('Grup keberangkatan', 'Departure groups')}</h2>
         </div>
         <div className="tablewrap">
-          <table className="table">
+          <table className="table table--groups">
             <thead>
               <tr>
                 <th>{tr('Grup', 'Group')}</th>
@@ -110,9 +110,9 @@ function DashboardBody({ ppiu: me, groups: gs }) {
                 return (
                   <tr key={g.id}>
                     <td><Link to={'/mitra/grup/' + g.id} className="strong">{pick(g.name)}</Link><small className="muted block">{g.id} · {g.airline}</small></td>
-                    <td>{fmtDate(g.depart)}<small className="muted block">{departLabel(g, tr)}</small></td>
-                    <td>{g.members.length}</td>
-                    <td className="cellprogress"><Progress value={s.verified} total={s.total} tone={s.late ? 'amber' : 'green'} /><small className="muted">{s.verified}/{s.total}</small></td>
+                    <td data-label={tr('Berangkat', 'Departs')}>{fmtDate(g.depart)}<small className="muted block">{departLabel(g, tr)}</small></td>
+                    <td data-label={tr('Jamaah', 'Pilgrims')}>{g.members.length}</td>
+                    <td className="cellprogress" data-label={tr('Kelengkapan bukti', 'Proof completeness')}><Progress value={s.verified} total={s.total} tone={s.late ? 'amber' : 'green'} /><small className="muted">{s.verified}/{s.total}</small></td>
                     <td>
                       {g.completed ? <span className="muted">—</span> : s.late ? <StatusPill status="late" /> : s.soon ? <span className="status status--waiting">{s.soon} {tr('mendekati batas', 'due soon')}</span> : (
                         <>
@@ -294,7 +294,7 @@ export function GroupDetail() {
           const d = daysBetween(TODAY, dl)
           const done = members.filter((m) => m.proofs[t].status === 'verified').length
           return (
-            <div key={t} className={'deadline' + (d < 0 && done < members.length && !g.completed ? ' deadline--past' : '')}>
+            <div key={t} className={'deadline' + (members.length > 0 && done === members.length ? ' deadline--done' : d < 0 && !g.completed ? ' deadline--past' : '')}>
               <Icon name={PROOF_ICON[t]} size={20} />
               <div>
                 <b>{pick(PROOF_LABEL[t])}</b>
