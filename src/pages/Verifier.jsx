@@ -21,6 +21,7 @@ export default function Verifier() {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [logTab, setLogTab] = useState('trail') // 'trail' | 'batch'
   const [confirm, confirmDialog] = useConfirm()
 
   const queue = queueRes.data || []
@@ -328,68 +329,79 @@ export default function Verifier() {
         </div>
       </LoadState>
 
+      {/* Jejak verifikasi dan batch on-chain dalam satu panel berpindah, supaya daftar batch yang panjang tidak menenggelamkan jejak */}
       <section className="panel">
-        <div className="panel__head">
-          <div>
-            <h2>{tr('Batch on-chain', 'On-chain batches')}</h2>
-            <p className="muted small">
-              {batchRes.data?.chain.mode === 'onchain'
-                ? tr(`Catatan dikumpulkan menjadi satu Merkle root dan ditulis ke kontrak di ${batchRes.data.chain.network}.`, `Records are batched into one Merkle root and written to the contract on ${batchRes.data.chain.network}.`)
-                : batchRes.data?.chain.mode === 'unreachable'
-                ? tr(`Node blockchain di RPC_URL tidak menjawab (${batchRes.data.chain.error}). Catatan baru menunggu dan ditulis begitu node aktif lagi. Untuk Hardhat lokal, jalankan node dan deploy kontraknya dulu.`, `The blockchain node at RPC_URL is not answering (${batchRes.data.chain.error}). New records wait and are written once it is back. For local Hardhat, start the node and deploy the contract first.`)
-                : tr('Mode lokal: batch dibuat dan bisa dicek, tapi belum dikirim ke blockchain. Isi RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS di server/.env untuk mengaktifkan.', 'Local mode: batches are built and verifiable but not sent to the blockchain. Set RPC_URL, ANCHOR_PRIVATE_KEY, and REGISTRY_ADDRESS in server/.env to enable it.')}
-            </p>
-          </div>
-          <button className="btn btn--outline" onClick={anchorNow} disabled={busy || !batchRes.data?.pending}><Icon name="layers" size={16} />{tr('Tulis batch sekarang', 'Write batch now')}</button>
+        <div className="segmented logtabs" role="tablist" aria-label={tr('Catatan', 'Records')}>
+          <button type="button" role="tab" aria-selected={logTab === 'trail'} className={logTab === 'trail' ? 'is-on' : ''} onClick={() => setLogTab('trail')}>
+            <Icon name="check" size={16} />{tr('Jejak verifikasi', 'Verification trail')} <span className="count">{audit.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={logTab === 'batch'} className={logTab === 'batch' ? 'is-on' : ''} onClick={() => setLogTab('batch')}>
+            <Icon name="layers" size={16} />{tr('Batch on-chain', 'On-chain batches')} <span className="count">{batchRes.data?.batches.length ?? 0}</span>
+          </button>
         </div>
-        <LoadState res={batchRes}>
-          {batchRes.data?.batches.length === 0 ? <p className="muted">{tr('Belum ada batch.', 'No batches yet.')}</p> : (
-            <div className="tablewrap">
-              <table className="table">
-                <thead><tr><th>Batch</th><th>{tr('Catatan', 'Records')}</th><th>Merkle root</th><th>Status</th><th>{tr('Transaksi', 'Transaction')}</th></tr></thead>
-                <tbody>
-                  {batchRes.data?.batches.map((b) => (
-                    <tr key={b.id}>
-                      <td>#{b.id}{b.chainBatchId ? <small className="muted block">{tr('on-chain', 'on-chain')} #{b.chainBatchId}</small> : null}</td>
-                      <td>{b.count}</td>
-                      <td><HashLine hash={b.root} /></td>
-                      <td><span className={'status status--' + ({ anchored: 'verified', local: 'waiting', pending: 'checking', failed: 'rejected' }[b.status])}>{{ anchored: tr('Di chain', 'On-chain'), local: tr('Lokal', 'Local'), pending: tr('Dikirim', 'Sending'), failed: tr('Gagal', 'Failed') }[b.status]}</span>{b.error && <small className="muted block">{b.error}</small>}</td>
-                      <td>{b.txUrl ? <a className="txlink" href={b.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={13} />Explorer</a> : b.txHash ? <HashLine hash={b.txHash} /> : <span className="muted">—</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        {logTab === 'trail' ? (
+          <>
+            <p className="muted small">{tr('Siapa memutuskan apa dan kapan. Setiap baris juga tercatat on-chain.', 'Who decided what, and when. Every row is also recorded on-chain.')}</p>
+            {audit.length === 0 ? <p className="muted">{tr('Belum ada keputusan.', 'No decisions yet.')}</p> : (
+              <div className="tablewrap">
+                <table className="table">
+                  <thead><tr><th>{tr('Waktu', 'Time')}</th><th>{tr('Jamaah', 'Pilgrim')}</th><th>{tr('Bukti', 'Proof')}</th><th>{tr('Hasil', 'Result')}</th><th>{tr('Oleh', 'By')}</th><th>Hash</th></tr></thead>
+                  <tbody>
+                    {audit.map((a) => (
+                      <tr key={a.hash}>
+                        <td className="nowrap">{fmtDateTime(a.at)}</td>
+                        <td>{a.pilgrimName}</td>
+                        <td>{pick(PROOF_LABEL[a.proofType])}</td>
+                        <td><StatusPill status={a.status} />{a.reason && <small className="muted block">{pick(a.reason)}</small>}</td>
+                        <td>{a.by}</td>
+                        <td><HashLine hash={a.hash} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="panel__head">
+              <div>
+                <p className="muted small">
+                  {batchRes.data?.chain.mode === 'onchain'
+                    ? tr(`Catatan dikumpulkan menjadi satu Merkle root dan ditulis ke kontrak di ${batchRes.data.chain.network}.`, `Records are batched into one Merkle root and written to the contract on ${batchRes.data.chain.network}.`)
+                    : batchRes.data?.chain.mode === 'unreachable'
+                    ? tr(`Node blockchain di RPC_URL tidak menjawab (${batchRes.data.chain.error}). Catatan baru menunggu dan ditulis begitu node aktif lagi. Untuk Hardhat lokal, jalankan node dan deploy kontraknya dulu.`, `The blockchain node at RPC_URL is not answering (${batchRes.data.chain.error}). New records wait and are written once it is back. For local Hardhat, start the node and deploy the contract first.`)
+                    : tr('Mode lokal: batch dibuat dan bisa dicek, tapi belum dikirim ke blockchain. Isi RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS di server/.env untuk mengaktifkan.', 'Local mode: batches are built and verifiable but not sent to the blockchain. Set RPC_URL, ANCHOR_PRIVATE_KEY, and REGISTRY_ADDRESS in server/.env to enable it.')}
+                </p>
+              </div>
+              <button className="btn btn--outline" onClick={anchorNow} disabled={busy || !batchRes.data?.pending}><Icon name="layers" size={16} />{tr('Tulis batch sekarang', 'Write batch now')}</button>
             </div>
-          )}
-        </LoadState>
+            <LoadState res={batchRes}>
+              {batchRes.data?.batches.length === 0 ? <p className="muted">{tr('Belum ada batch.', 'No batches yet.')}</p> : (
+                <div className="tablewrap">
+                  <table className="table">
+                    <thead><tr><th>Batch</th><th>{tr('Catatan', 'Records')}</th><th>Merkle root</th><th>Status</th><th>{tr('Transaksi', 'Transaction')}</th></tr></thead>
+                    <tbody>
+                      {batchRes.data?.batches.map((b) => (
+                        <tr key={b.id}>
+                          <td>#{b.id}{b.chainBatchId ? <small className="muted block">{tr('on-chain', 'on-chain')} #{b.chainBatchId}</small> : null}</td>
+                          <td>{b.count}</td>
+                          <td><HashLine hash={b.root} /></td>
+                          <td><span className={'status status--' + ({ anchored: 'verified', local: 'waiting', pending: 'checking', failed: 'rejected' }[b.status])}>{{ anchored: tr('Di chain', 'On-chain'), local: tr('Lokal', 'Local'), pending: tr('Dikirim', 'Sending'), failed: tr('Gagal', 'Failed') }[b.status]}</span>{b.error && <small className="muted block">{b.error}</small>}</td>
+                          <td>{b.txUrl ? <a className="txlink" href={b.txUrl} target="_blank" rel="noreferrer"><Icon name="link" size={13} />Explorer</a> : b.txHash ? <HashLine hash={b.txHash} /> : <span className="muted">—</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </LoadState>
+          </>
+        )}
       </section>
 
       {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
       {confirmDialog}
-
-      <section className="panel">
-        <h2>{tr('Jejak verifikasi', 'Verification trail')}</h2>
-        <p className="muted small">{tr('Siapa memutuskan apa dan kapan. Setiap baris juga tercatat on-chain.', 'Who decided what, and when. Every row is also recorded on-chain.')}</p>
-        {audit.length === 0 ? <p className="muted">{tr('Belum ada keputusan.', 'No decisions yet.')}</p> : (
-          <div className="tablewrap">
-            <table className="table">
-              <thead><tr><th>{tr('Waktu', 'Time')}</th><th>{tr('Jamaah', 'Pilgrim')}</th><th>{tr('Bukti', 'Proof')}</th><th>{tr('Hasil', 'Result')}</th><th>{tr('Oleh', 'By')}</th><th>Hash</th></tr></thead>
-              <tbody>
-                {audit.map((a) => (
-                  <tr key={a.hash}>
-                    <td className="nowrap">{fmtDateTime(a.at)}</td>
-                    <td>{a.pilgrimName}</td>
-                    <td>{pick(PROOF_LABEL[a.proofType])}</td>
-                    <td><StatusPill status={a.status} />{a.reason && <small className="muted block">{pick(a.reason)}</small>}</td>
-                    <td>{a.by}</td>
-                    <td><HashLine hash={a.hash} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
   )
 }

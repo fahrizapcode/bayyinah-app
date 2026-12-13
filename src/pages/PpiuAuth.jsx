@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { Logo, PillButton, QRCode } from '../components/ui'
+import { BackButton, Logo, PillButton, QRCode } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import { api } from '../lib/api'
@@ -180,7 +180,7 @@ export function SignIn() {
       <main className="signin__main">
         <div className="signin__top">
           <Link to="/" className="signin__logo" aria-label={tr('Kembali ke beranda', 'Back to home')}><Logo /></Link>
-          <Link to="/" className="back signin__home"><Icon name="arrowLeft" size={16} />{tr('Beranda', 'Home')}</Link>
+          <span className="signin__home"><BackButton to="/" label={tr('Kembali ke beranda', 'Back to home')} /><span>{tr('Beranda', 'Home')}</span></span>
         </div>
 
         <div className="signin__form">
