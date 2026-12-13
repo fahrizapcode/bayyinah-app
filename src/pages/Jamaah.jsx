@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { BadgeChip, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill, useConfirm } from '../components/ui'
+import { BadgeChip, CopyButton, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill, useConfirm } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -443,9 +443,7 @@ function ShareModal({ pilgrim, onClose, onAdd }) {
         <small>{tr('Pratinjau pesan WhatsApp', 'WhatsApp message preview')}</small>
         <p>{msg}</p>
       </div>
-      <button className="btn btn--outline" onClick={() => { navigator.clipboard?.writeText(msg).catch(() => {}) }}>
-        <Icon name="copy" size={16} />{tr('Salin pesan', 'Copy message')}
-      </button>
+      <CopyButton text={msg} label={tr('Salin pesan', 'Copy message')} />
       <hr />
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault()

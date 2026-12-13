@@ -28,11 +28,20 @@
   --r-md: 16px;
   --r-sm: 10px;
   --shadow: 0 1px 2px rgba(15, 36, 33, 0.05), 0 8px 24px rgba(15, 36, 33, 0.06);
+
+  /* Gerak: cepat untuk tekan, sedang untuk hover/warna, lebih lambat untuk elemen yang muncul */
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --t-fast: 120ms;
+  --t: 180ms;
+  --t-slow: 260ms;
+  --ring: 0 0 0 3px rgba(231, 181, 74, 0.22);
   color-scheme: light;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* scrollbar-gutter: halaman tidak bergeser saat modal mengunci scroll */
+html { scroll-behavior: smooth; scrollbar-gutter: stable; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 img, svg { max-width: 100%; }
 a { color: inherit; }
@@ -40,7 +49,11 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.15; text-wrap: balance; }
 p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gold-600); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  /* Penanda memuat tetap berputar (pelan), karena itu informasi, bukan hiasan */
+  .spinner { animation: spin 1.6s linear infinite !important; }
+}
 
 .container { width: 100%; max-width: 1200px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
 .muted { color: var(--muted); }
@@ -60,7 +73,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .app__side .logo { height: 32px; }
 
 /* ---------- Tombol ---------- */
-.pill { display: inline-flex; align-items: center; gap: 12px; padding: 6px 6px 6px 20px; border-radius: 999px; border: 0; font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer; transition: transform .15s, box-shadow .15s, background .15s; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 12px; padding: 6px 6px 6px 20px; border-radius: 999px; border: 0; font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer; transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t) var(--ease-out), background-color var(--t) var(--ease-out); white-space: nowrap; }
+.pill__dot { transition: transform var(--t) var(--ease-out); }
 .pill__dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; }
 .pill--gold { background: var(--gold); color: var(--pine-950); }
 .pill--gold .pill__dot { background: var(--pine-950); color: var(--gold); }
@@ -68,8 +82,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .pill--dark { background: var(--pine-900); color: #fff; }
 .pill--dark .pill__dot { background: var(--gold); color: var(--pine-950); }
 .pill--dark:hover { background: var(--pine-800); }
-.pill:active { transform: translateY(1px); }
-.pill:disabled { opacity: .5; cursor: not-allowed; }
+.pill:active:not(:disabled) { transform: scale(0.98); }
+.pill:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .pill--block { width: 100%; justify-content: space-between; }
 
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1px solid transparent; background: none; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; }
@@ -568,6 +582,67 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .okmark { color: var(--ok); }
 .badmark { color: var(--warn); }
 .rejectbox { display: grid; gap: 12px; padding: 16px; background: var(--bad-bg); border-radius: var(--r-md); }
+
+/* ---------- Interaksi: transisi, tekan, hover, fokus ----------
+   Hanya warna, bayangan, opacity, dan transform yang dianimasikan (tanpa transition-all).
+   Hover dibungkus @media (hover: hover) supaya tidak "menempel" setelah disentuh di HP;
+   umpan balik sentuh datang dari :active. */
+.btn, .iconbtn, .linkbtn, .back, .nav__login, .nav__links a, .footer a, .app__nav a, .app__out,
+.chips button, .finder__tabs button, .segmented button, .langtoggle button,
+.bigproof__check, .qitem, .dirrow, .dot-arrow, .hash, .status, .drop, .otp input, .ppiucard {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--t);
+  transition-timing-function: var(--ease-out);
+}
+.dirrow__go { transition: transform var(--t) var(--ease-out), color var(--t) var(--ease-out); }
+.table td { transition: background-color var(--t) var(--ease-out); }
+.progress span { transition: width .5s var(--ease-out); }
+
+/* Tekan: sedikit mengecil, cepat, lalu kembali */
+.btn:active:not(:disabled), .iconbtn:active:not(:disabled), .nav__login:active, .bigproof__check:active,
+.chips button:active, .finder__tabs button:active, .segmented button:active, .langtoggle button:active, .app__out:active {
+  transform: scale(0.96);
+  transition-duration: var(--t-fast);
+}
+.qitem:active, .dirrow:active, .ppiucard:active { transform: scale(0.99); transition-duration: var(--t-fast); }
+
+.btn:disabled, .iconbtn:disabled, .chips button:disabled, .segmented button:disabled, .bigproof__check:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .pill--gold:hover .pill__dot, .pill--dark:hover .pill__dot { transform: translateX(2px); }
+  .btn--outline:hover { background: var(--paper); }
+  .linkbtn:hover { color: var(--pine-900); }
+  .nav__login:hover { background: var(--pine-700); }
+  .nav--dark .nav__login:hover { background: rgba(255, 255, 255, 0.2); }
+  .chips button:not(.is-on):hover { border-color: var(--pine-600); }
+  .finder__tabs button:not(.is-on):hover, .segmented button:not(.is-on):hover { color: var(--ink); }
+  .langtoggle button:not(.is-on):hover { color: var(--ink); }
+  .langtoggle--dark button:not(.is-on):hover, .nav--dark .langtoggle button:not(.is-on):hover { color: #fff; }
+  .qitem:not(.is-on):hover { border-color: var(--pine-600); }
+  .ppiucard:hover { transform: translateY(-2px); }
+  .dirrow:hover .dirrow__go { transform: translateX(3px); color: var(--ink); }
+  .table tbody tr:hover td { background: #fafbf9; }
+  .field input:hover:not(:focus):not(:disabled), .field select:hover:not(:focus), .field textarea:hover:not(:focus) { border-color: #cbd3cd; }
+}
+
+/* Fokus keyboard: cincin emas yang sama di semua kontrol */
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible, .otp input:focus-visible, .search input:focus-visible { outline: none; }
+.search input:focus { box-shadow: var(--ring); background: var(--surface); border-color: var(--gold-600); }
+.finder .field input:focus { background: var(--surface); }
+/* Kotak unggah: input aslinya tersembunyi, jadi fokusnya ditampilkan di kotaknya */
+.drop:focus-within { border-color: var(--gold-600); box-shadow: var(--ring); }
+.cellbtn:focus-visible { outline: none; }
+.cellbtn:focus-visible .status { box-shadow: 0 0 0 2px var(--gold-600); }
+.hashbtn:focus-visible { outline: none; }
+.hashbtn:focus-visible .hash { box-shadow: 0 0 0 2px var(--gold-600); }
+
+/* Salin ke papan klip: tanda centang sebentar */
+.btn.is-copied { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
+.btn.is-copied .icon { animation: pop var(--t-slow) var(--ease-out); }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
 
 /* ---------- Responsif ---------- */
 @media (max-width: 1080px) {

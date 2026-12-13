@@ -122,6 +122,30 @@ function ConfirmDialog({ title, message, details, note, confirmLabel, danger, on
   )
 }
 
+// Tombol salin dengan umpan balik "Tersalin" sesaat, supaya pengguna tahu salinannya berhasil
+export function CopyButton({ text, label, className = 'btn btn--outline' }) {
+  const { tr } = useLang()
+  const [copied, setCopied] = useState(false)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // Papan klip tidak tersedia (misalnya bukan HTTPS): biarkan pengguna menyalin manual
+    }
+  }
+  return (
+    <button type="button" className={className + (copied ? ' is-copied' : '')} onClick={copy}>
+      <Icon key={copied ? 'ok' : 'copy'} name={copied ? 'check' : 'copy'} size={16} stroke={copied ? 2.4 : 1.8} />
+      <span aria-live="polite">{copied ? tr('Tersalin', 'Copied') : label}</span>
+    </button>
+  )
+}
+
 export function Progress({ value, total, tone = 'green' }) {
   const pct = total ? Math.round((value / total) * 100) : 0
   return (
