@@ -159,9 +159,9 @@ export default function Landing() {
         <div className="container">
           <div className="sechead sechead--stack">
             <h2>{tr('Kenapa', 'Why')} <b>Bayyinah</b>?</h2>
-            <div>
+            <div className="sechead__aside">
               <p>{tr('Sistem yang ada menilai travel-nya atau menampilkan data yang diinput travel sendiri. Bayyinah menjawab satu pertanyaan jamaah: uang saya sudah jadi apa?', 'Existing systems rate the agency or show data the agency typed in itself. Bayyinah answers one question for pilgrims: what has my money become?')}</p>
-              <PillButton to="/ppiu">{tr('Cek lencana travel', 'Check an agency badge')}</PillButton>
+              <PillButton to="/ppiu" className="only-wide">{tr('Cek lencana travel', 'Check an agency badge')}</PillButton>
             </div>
           </div>
           <div className="compare">
@@ -177,6 +177,10 @@ export default function Landing() {
                 <p className="compare__with"><Icon name="check" size={15} stroke={2.6} /><span><b>{tr('Dengan Bayyinah', 'With Bayyinah')}: </b>{r.with}</span></p>
               </div>
             ))}
+          </div>
+          {/* Di HP tombolnya di bawah tabel */}
+          <div className="only-narrow compare__cta">
+            <PillButton to="/ppiu">{tr('Cek lencana travel', 'Check an agency badge')}</PillButton>
           </div>
         </div>
       </section>
@@ -210,7 +214,11 @@ export default function Landing() {
             </div>
           </div>
           {featured.length === 0 && (
-            <p className="muted">{tr('Belum ada travel dengan lencana terverifikasi. Lencana muncul setelah travel menyelesaikan keberangkatan pertamanya dengan bukti lengkap.', 'No agency has a verified badge yet. A badge appears once an agency completes its first departure with complete proof.')}</p>
+            <div className="empty">
+              <span className="empty__icon"><Icon name="shield" size={28} /></span>
+              <h3>{tr('Belum ada travel terverifikasi', 'No verified agency yet')}</h3>
+              <p>{tr('Lencana muncul setelah travel menyelesaikan keberangkatan pertamanya dengan bukti lengkap.', 'A badge appears once an agency completes its first departure with complete proof.')}</p>
+            </div>
           )}
           <div className="ppiugrid">
             {featured.map((p) => (

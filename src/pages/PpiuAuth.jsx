@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { LangToggle, Logo, PillButton, QRCode } from '../components/ui'
+import { Logo, PillButton, QRCode } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import { api } from '../lib/api'
@@ -172,15 +172,15 @@ export function SignIn() {
         {/* Ilustrasi sementara; ganti file public/images/masuk.webp dengan gambar final */}
         <img src="/images/masuk.webp" alt="" width="825" height="1024" />
         <div className="signin__caption">
-          <p lang="ar" className="signin__ar">البيّنة</p>
+          <Logo light />
           <p>{tr('Setiap bukti dicek ke sumber aslinya sebelum jamaah melihatnya.', 'Every proof is checked at its source before pilgrims see it.')}</p>
         </div>
       </aside>
 
       <main className="signin__main">
         <div className="signin__top">
-          <Link to="/" aria-label={tr('Kembali ke beranda', 'Back to home')}><Logo /></Link>
-          <LangToggle />
+          <Link to="/" className="signin__logo" aria-label={tr('Kembali ke beranda', 'Back to home')}><Logo /></Link>
+          <Link to="/" className="back signin__home"><Icon name="arrowLeft" size={16} />{tr('Beranda', 'Home')}</Link>
         </div>
 
         <div className="signin__form">
