@@ -3,9 +3,21 @@ import { config } from './config.js'
 import { anchorPending } from './anchor.js'
 import { formatEther } from 'ethers'
 import { anchorerStatus, chainInfo, privyConfigProblem } from './chain.js'
-import { checkDeadlines } from './services.js'
+import { checkDeadlines, createStaffUser } from './services.js'
 
 const { app, db } = createApp()
+
+// Hosting tanpa akses shell (mis. Railway tanpa kunci SSH): akun verifikator pertama bisa dibuat
+// dari env SEED_VERIFIER_EMAIL / SEED_VERIFIER_PASSWORD / SEED_VERIFIER_NAME. Dilewati bila emailnya sudah ada.
+const seedEmail = process.env.SEED_VERIFIER_EMAIL?.trim().toLowerCase()
+if (seedEmail && process.env.SEED_VERIFIER_PASSWORD && !db.prepare('SELECT 1 FROM users WHERE email = ?').get(seedEmail)) {
+  try {
+    createStaffUser(db, { role: 'verifier', email: seedEmail, password: process.env.SEED_VERIFIER_PASSWORD, displayName: process.env.SEED_VERIFIER_NAME || 'Tim Verifikasi' })
+    console.info(`Verifier account created from SEED_VERIFIER_EMAIL: ${seedEmail}`)
+  } catch (err) {
+    console.error('[seed verifier]', err.message)
+  }
+}
 
 app.listen(config.port, async () => {
   const chain = await chainInfo()
