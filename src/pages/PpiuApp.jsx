@@ -297,7 +297,7 @@ export function GroupDetail() {
                 <small>H-{g.thresholds[t]} · {fmtDate(dl)}</small>
                 <small>{done}/{members.length} {tr('terverifikasi', 'verified')}</small>
               </div>
-              {!g.completed && <button className="iconbtn" aria-label={tr('Unggah', 'Upload')} onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: t })}><Icon name="upload" size={16} /></button>}
+              {!g.completed && <button className="iconbtn" disabled={done === members.length} aria-label={tr('Unggah', 'Upload')} title={done === members.length ? tr('Semua sudah terverifikasi', 'All verified') : undefined} onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: t })}><Icon name="upload" size={16} /></button>}
             </div>
           )
         })}
@@ -327,7 +327,7 @@ export function GroupDetail() {
                     const st = effectiveStatus(m.proofs[t], g, t)
                     return (
                       <td key={t}>
-                        <button className="cellbtn" disabled={g.completed} onClick={() => setUpload({ pilgrimIds: [m.id], type: t })} title={tr('Unggah atau perbarui', 'Upload or update')}>
+                        <button className="cellbtn" disabled={g.completed || st === 'verified'} onClick={() => setUpload({ pilgrimIds: [m.id], type: t })} title={st === 'verified' ? tr('Sudah terverifikasi, tidak bisa diganti', 'Verified, can no longer be replaced') : tr('Unggah atau perbarui', 'Upload or update')}>
                           <StatusPill status={st} />
                         </button>
                       </td>
@@ -403,6 +403,9 @@ function UploadModal({ group, members, init, onClose, onDone }) {
   const [busy, setBusy] = useState(false)
   const [confirm, confirmDialog] = useConfirm()
   const hotel = type === 'makkah' || type === 'madinah'
+  // Jamaah yang bukti jenis ini sudah terverifikasi tidak bisa dipilih (server juga menolaknya)
+  const lockedIds = new Set(members.filter((m) => m.proofs[type].status === 'verified').map((m) => m.id))
+  const chosen = ids.filter((id) => !lockedIds.has(id))
 
   const ref = () => {
     if (type === 'ticket') return `${code} · ${group.flight}`
@@ -415,7 +418,7 @@ function UploadModal({ group, members, init, onClose, onDone }) {
   const submit = async (e) => {
     e.preventDefault()
     if (hotel && !file) return setError(tr('Lampirkan kontrak hotel dari Nusuk Masar.', 'Attach the hotel contract from Nusuk Masar.'))
-    const names = members.filter((m) => ids.includes(m.id)).map((m) => m.passportName)
+    const names = members.filter((m) => chosen.includes(m.id)).map((m) => m.passportName)
     const r0 = ref()
     const sure = await confirm({
       title: tr('Kirim bukti untuk dicek?', 'Send proof for checking?'),
@@ -426,7 +429,7 @@ function UploadModal({ group, members, init, onClose, onDone }) {
         ...(file ? [['File', file.name]] : []),
         [tr('Jamaah', 'Pilgrims'), `${names.length}: ${names.join(', ')}`],
       ],
-      note: tr('Sidik digital bukti dicatat permanen di blockchain. Kalau salah, unggah ulang; catatan lama tetap ada.', 'The proof fingerprint is recorded permanently on the blockchain. If it is wrong, upload again; the old record stays.'),
+      note: tr('Sidik digital bukti dicatat permanen di blockchain. Kalau salah, unggah ulang sebelum diverifikasi; catatan lama tetap ada. Setelah terverifikasi, bukti tidak bisa diganti lagi.', 'The proof fingerprint is recorded permanently on the blockchain. If it is wrong, upload again before it is verified; the old record stays. Once verified, it can no longer be replaced.'),
       confirmLabel: tr('Ya, kirim', 'Yes, send'),
     })
     if (!sure) return
@@ -434,7 +437,7 @@ function UploadModal({ group, members, init, onClose, onDone }) {
     setError('')
     const form = new FormData()
     form.append('type', type)
-    form.append('pilgrimIds', JSON.stringify(ids))
+    form.append('pilgrimIds', JSON.stringify(chosen))
     const r = ref()
     form.append('ref', typeof r === 'string' ? r : JSON.stringify(r))
     if (file) form.append('file', file)
@@ -477,12 +480,12 @@ function UploadModal({ group, members, init, onClose, onDone }) {
         )}
 
         <fieldset className="pickpeople">
-          <legend>{tr('Berlaku untuk jamaah', 'Applies to pilgrims')} ({ids.length})</legend>
+          <legend>{tr('Berlaku untuk jamaah', 'Applies to pilgrims')} ({chosen.length})</legend>
           <div className="pickpeople__list">
             {members.map((m) => (
-              <label key={m.id} className="check">
-                <input id={'pick-' + m.id} type="checkbox" checked={ids.includes(m.id)} onChange={(e) => setIds(e.target.checked ? [...ids, m.id] : ids.filter((x) => x !== m.id))} />
-                <span>{m.passportName}</span>
+              <label key={m.id} className={'check' + (lockedIds.has(m.id) ? ' is-locked' : '')}>
+                <input id={'pick-' + m.id} type="checkbox" disabled={lockedIds.has(m.id)} checked={chosen.includes(m.id)} onChange={(e) => setIds(e.target.checked ? [...ids, m.id] : ids.filter((x) => x !== m.id))} />
+                <span>{m.passportName}{lockedIds.has(m.id) && <small className="muted block">{tr('Sudah terverifikasi', 'Already verified')}</small>}</span>
               </label>
             ))}
           </div>
@@ -490,7 +493,7 @@ function UploadModal({ group, members, init, onClose, onDone }) {
 
         <p className="muted small"><Icon name="lock" size={14} /> {tr('File disimpan di server. Hanya sidik digitalnya (SHA-256) yang ikut dicatat on-chain.', 'Files are stored on the server. Only their fingerprint (SHA-256) is recorded on-chain.')}</p>
         {error && <p className="formerror" role="alert">{error}</p>}
-        <PillButton type="submit" icon="upload" disabled={ids.length === 0 || busy}>{busy ? tr('Mengunggah…', 'Uploading…') : tr('Kirim untuk dicek', 'Send for checking')}</PillButton>
+        <PillButton type="submit" icon="upload" disabled={chosen.length === 0 || busy}>{busy ? tr('Mengunggah…', 'Uploading…') : tr('Kirim untuk dicek', 'Send for checking')}</PillButton>
       </form>
       {confirmDialog}
     </Modal>

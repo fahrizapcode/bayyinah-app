@@ -87,6 +87,12 @@ test('upload → review → pilgrim sees verified → record is provable in a Me
   assert.equal(review.body.status, 'verified')
   await request(app).post('/api/verifier/review').set(...auth(verifier)).send({ pilgrimId: 'laila', type: 'ticket', ok: true }).expect(409)
 
+  // Bukti yang sudah terverifikasi tidak bisa diganti lagi oleh travel
+  const replace = await request(app).post('/api/ppiu/groups/G-2701/proofs').set(...auth(ppiu))
+    .field('type', 'ticket').field('pilgrimIds', JSON.stringify(['laila'])).field('ref', 'ZZZZZZ · GA 980 CGK–JED')
+    .expect(409)
+  assert.match(replace.body.error, /already verified/)
+
   const me = await request(app).get('/api/pilgrim/me').set(...auth(await pilgrimLogin('laila'))).expect(200)
   assert.equal(me.body.pilgrim.proofs.ticket.status, 'verified')
   assert.equal(me.body.pilgrim.proofs.ticket.hash, review.body.hash)
