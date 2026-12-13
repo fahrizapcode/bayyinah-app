@@ -440,8 +440,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .panel .btn--outline { justify-self: start; }
 
 /* ---------- Modal & toast ---------- */
-.modal { position: fixed; inset: 0; z-index: 100; background: rgba(10, 24, 21, 0.55); display: grid; place-items: center; padding: 20px; animation: fade .15s; }
-.modal__box { background: var(--surface); border-radius: var(--r-lg); width: 100%; max-width: 480px; max-height: calc(100vh - 40px); overflow: auto; animation: rise .2s; }
+.modal { position: fixed; inset: 0; z-index: 100; background: rgba(10, 24, 21, 0.55); display: grid; place-items: center; padding: 20px; animation: fade var(--t) var(--ease-out); }
+.modal__box { background: var(--surface); border-radius: var(--r-lg); width: 100%; max-width: 480px; max-height: calc(100vh - 40px); overflow: auto; overscroll-behavior: contain; animation: modal-in var(--t-slow) var(--ease-out); box-shadow: 0 24px 64px rgba(10, 24, 21, 0.28); }
+.modal__box:focus { outline: none; }
+/* Tutup: lebih cepat dari buka (120ms, sama dengan EXIT_MS di ui.jsx) */
+.modal.is-closing { animation: fade-out var(--t-fast) var(--ease-in) forwards; pointer-events: none; }
+.modal.is-closing .modal__box { animation: modal-out var(--t-fast) var(--ease-in) forwards; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(6px) scale(0.985); } }
+@keyframes fade-out { to { opacity: 0; } }
 .modal__box--wide { max-width: 640px; }
 .modal--confirm { z-index: 110; }
 .modal__box--confirm { max-width: 440px; }
@@ -464,7 +471,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .wapreview p { font-size: 14.5px; }
 .modal h4 { font-size: 15px; }
 .toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 120; display: grid; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
-.toast { display: flex; gap: 8px; align-items: center; background: var(--pine-950); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); animation: rise .2s; }
+/* Toast hidup 3200ms (store.jsx): muncul, lalu memudar di 200ms terakhir sebelum dihapus */
+.toast { display: flex; gap: 8px; align-items: center; justify-self: center; background: var(--pine-950); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); animation: toast-in var(--t-slow) var(--ease-out), toast-out 200ms var(--ease-in) 3000ms forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
 .toast .icon { color: var(--gold); flex: none; }
 
 /* ---------- Aplikasi (PPIU & verifikator) ---------- */
@@ -484,8 +494,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .app__out:hover { color: #fff; }
 
 /* ---------- Data dari server ---------- */
-.loadstate { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 40px 20px; color: var(--muted); font-size: 14.5px; text-align: center; }
-.loadstate--error { flex-direction: column; color: var(--bad); background: var(--bad-bg); border-radius: var(--r-md); padding: 24px; }
+/* Penanda memuat baru tampil setelah 200ms: muatan cepat tidak berkedip */
+.loadstate { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 40px 20px; color: var(--muted); font-size: 14.5px; text-align: center; animation: fade var(--t) var(--ease-out) 200ms both; }
+.loadstate--error { flex-direction: column; color: var(--bad); background: var(--bad-bg); border-radius: var(--r-md); padding: 24px; animation: fade var(--t) var(--ease-out) both; }
 .loadstate--error p { color: var(--ink); max-width: 36em; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--gold-600); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -643,6 +654,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .btn.is-copied { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
 .btn.is-copied .icon { animation: pop var(--t-slow) var(--ease-out); }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Panel yang terbuka karena aksi pengguna (form tolak, info setelah unggah) muncul halus */
+.rejectbox, .okline, .formerror, .confirm__note { animation: fade-up var(--t) var(--ease-out); }
+@keyframes fade-up { from { opacity: 0; transform: translateY(4px); } }
 
 /* ---------- Responsif ---------- */
 @media (max-width: 1080px) {
@@ -656,7 +672,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 }
 @media (max-width: 900px) {
   .nav__links { display: none; position: absolute; top: 72px; left: 0; right: 0; flex-direction: column; gap: 0; margin: 0; padding: 8px 20px 16px; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
-  .nav__links.is-open { display: flex; }
+  .nav__links.is-open { display: flex; animation: menu-in var(--t) var(--ease-out); }
   .nav__links a { padding: 12px 0; opacity: 1; border-bottom: 1px solid var(--line); }
   .nav__burger { display: inline-grid; }
   .nav__login { display: none; }

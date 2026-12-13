@@ -45,22 +45,58 @@ export function BadgeChip({ badge }) {
   )
 }
 
-export function Modal({ title, onClose, children, wide }) {
+// Durasi animasi tutup modal; harus sama dengan .modal.is-closing di styles.css
+const EXIT_MS = 120
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// Menjalankan animasi tutup dulu, baru memanggil onDone (langsung bila pengguna memilih gerak dikurangi)
+function useClosing(onDone) {
+  const [closing, setClosing] = useState(false)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
+  const timer = useRef(null)
+  const started = useRef(false)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const close = useCallback((...args) => {
+    // Klik kedua selama animasi tutup diabaikan, supaya aksinya tidak terjadi dua kali
+    if (started.current) return
+    started.current = true
+    if (reducedMotion()) return doneRef.current(...args)
+    setClosing(true)
+    timer.current = setTimeout(() => doneRef.current(...args), EXIT_MS)
+  }, [])
+  return [closing, close]
+}
+
+// Fokus pindah ke dialog saat dibuka, lalu kembali ke tombol pembukanya saat ditutup
+function useDialogFocus(ref, enabled = true) {
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    if (!enabled) return
+    const opener = document.activeElement
+    ref.current?.focus({ preventScroll: true })
+    return () => { if (opener && document.contains(opener)) opener.focus({ preventScroll: true }) }
+  }, [ref, enabled])
+}
+
+export function Modal({ title, onClose, children, wide }) {
+  const [closing, close] = useClosing(onClose)
+  const boxRef = useRef(null)
+  useDialogFocus(boxRef)
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && close()
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [onClose])
+  }, [close])
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'modal__box' + (wide ? ' modal__box--wide' : '')}>
+    <div className={'modal' + (closing ? ' is-closing' : '')} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div ref={boxRef} tabIndex={-1} className={'modal__box' + (wide ? ' modal__box--wide' : '')}>
         <div className="modal__head">
           <h3>{title}</h3>
-          <button className="iconbtn" onClick={onClose} aria-label="Tutup"><Icon name="x" /></button>
+          <button className="iconbtn" onClick={() => close()} aria-label="Tutup"><Icon name="x" /></button>
         </div>
         <div className="modal__body">{children}</div>
       </div>
@@ -81,24 +117,27 @@ export function useConfirm() {
 
 function ConfirmDialog({ title, message, details, note, confirmLabel, danger, onAnswer }) {
   const { tr } = useLang()
+  const [closing, close] = useClosing(onAnswer)
   const cancelRef = useRef(null)
   const okRef = useRef(null)
   useEffect(() => {
+    const opener = document.activeElement
     // Aksi berbahaya: fokus awal di Batal, supaya Enter tidak langsung menyetujui
     ;(danger ? cancelRef : okRef).current?.focus()
     // Fase capture + stopImmediatePropagation: Escape hanya menutup dialog ini, bukan Modal di bawahnya
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onAnswer(false) } }
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(false) } }
     window.addEventListener('keydown', onKey, true)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       window.removeEventListener('keydown', onKey, true)
       document.body.style.overflow = prevOverflow
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: true })
     }
-  }, [danger, onAnswer])
+  }, [danger, close])
   // Portal ke body: dialog tetap di tengah layar walau dipanggil dari dalam Modal lain
   return createPortal(
-    <div className="modal modal--confirm" role="alertdialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onAnswer(false)}>
+    <div className={'modal modal--confirm' + (closing ? ' is-closing' : '')} role="alertdialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && close(false)}>
       <div className="modal__box modal__box--confirm">
         <div className="modal__head"><h3>{title}</h3></div>
         <div className="modal__body">
@@ -110,8 +149,8 @@ function ConfirmDialog({ title, message, details, note, confirmLabel, danger, on
           )}
           {note && <p className="confirm__note"><Icon name="alert" size={15} /> {note}</p>}
           <div className="btnrow confirm__actions">
-            <button ref={cancelRef} type="button" className="btn btn--ghost" onClick={() => onAnswer(false)}>{tr('Batal', 'Cancel')}</button>
-            <button ref={okRef} type="button" className={'btn ' + (danger ? 'btn--danger' : 'btn--primary')} onClick={() => onAnswer(true)}>
+            <button ref={cancelRef} type="button" className="btn btn--ghost" onClick={() => close(false)}>{tr('Batal', 'Cancel')}</button>
+            <button ref={okRef} type="button" className={'btn ' + (danger ? 'btn--danger' : 'btn--primary')} onClick={() => close(true)}>
               {confirmLabel || tr('Ya, lanjutkan', 'Yes, continue')}
             </button>
           </div>
