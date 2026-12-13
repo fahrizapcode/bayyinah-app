@@ -1,0 +1,15 @@
+**/node_modules
+**/.env
+**/.env.*
+.git
+.vercel
+.claude
+dist
+contracts
+public
+server/data
+server/uploads
+server/test
+*.log
+*.db
+*.db-*
