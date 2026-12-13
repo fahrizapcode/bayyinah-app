@@ -12,3 +12,6 @@ dist/
 *.log
 *.db
 *.db-*
+railway.json
+.dockerignore
+*.local.md

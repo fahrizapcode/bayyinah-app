@@ -29,3 +29,6 @@ server/data/
 server/uploads/
 
 .vercel
+
+# Akun demo (berisi kata sandi, jangan di-commit)
+*.local.md

@@ -172,6 +172,14 @@ Sebagai pengganti `ANCHOR_PRIVATE_KEY`, transaksi bisa ditandatangani oleh **ser
 
 > Demo dengan Privy butuh internet untuk menandatangani. Bila Privy tidak bisa dihubungi atau kredensialnya salah, catatan tetap menunggu dan konsol verifikator menampilkan kode errornya (misalnya `PRIVY_401`), tanpa menghentikan aplikasi.
 
+## 5. Online: frontend di Vercel, backend di Railway
+
+- **Frontend (Vercel):** `vercel.json` meneruskan `/api/*` ke backend Railway, jadi browser hanya bicara dengan satu domain dan CORS tidak perlu diatur. Deploy dengan `npx vercel deploy --prod`; `.vercelignore` memastikan backend, kontrak, dan `.env` tidak ikut terunggah.
+- **Backend (Railway):** dibangun dari root repo dengan `server/Dockerfile` (Node 22, karena `node:sqlite`). Atur variabel `RAILWAY_DOCKERFILE_PATH=server/Dockerfile` di service-nya. Database dan file bukti disimpan di volume yang dipasang di `/data`.
+- **Variabel backend:** `JWT_SECRET` dan `PSEUDONYM_SALT` (acak, jangan pakai nilai lokal), `RPC_URL`, `REGISTRY_ADDRESS`, `PRIVY_APP_ID`, `PRIVY_APP_SECRET`, `PRIVY_WALLET_ID`, dan `DEMO_MODE=true` selama belum ada WhatsApp sungguhan.
+- **Akun verifikator pertama:** isi `SEED_VERIFIER_EMAIL`, `SEED_VERIFIER_PASSWORD`, dan `SEED_VERIFIER_NAME`. Server membuatnya sekali saat start dan melewatinya bila email itu sudah ada. Cara ini dipakai karena hosting tanpa akses shell tidak bisa menjalankan `add-verifier`.
+- **Kalau ganti domain backend:** ubah tujuan rewrite `/api/:path*` di `vercel.json`, lalu deploy ulang frontend.
+
 ## Cara kerja on-chain
 
 1. Setiap perubahan status bukti (diunggah, terverifikasi, ditolak) dan setiap perubahan lencana PPIU menjadi satu **catatan**. Catatan berisi ID samaran jamaah (HMAC dengan salt rahasia), ID grup, jenis bukti, status, dan hash SHA-256 file bukti. Nama, nomor paspor, dan nomor HP **tidak pernah** masuk ke catatan.
