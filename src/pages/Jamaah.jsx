@@ -278,6 +278,7 @@ function StatusView({ data, onChange, editable }) {
           const dl = deadlineOf(g, t)
           return (
             <article key={t} className={'bigproof bigproof--' + st}>
+              <div className="bigproof__art" aria-hidden="true"><img src={`/images/proof-${t}.webp`} alt="" width="900" height="560" loading="lazy" /></div>
               <span className="bigproof__icon"><Icon name={PROOF_ICON[t]} size={26} /></span>
               <div className="bigproof__main">
                 <h3>{pick(PROOF_LABEL[t])}</h3>

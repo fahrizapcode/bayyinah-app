@@ -152,8 +152,6 @@ export function AppLayout({ role }) {
     navigate('/')
   }
 
-  const initials = user.displayName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-
   // Dasbor PPIU dan konsol verifikator memakai bilah atas, tanpa sidebar.
   // PPIU: tombol "Buat grup" sudah ada di Ringkasan, jadi bilah atas cukup berisi tautan ke halaman lencana.
   const home = role === 'ppiu' ? '/mitra' : '/verifikator'
@@ -170,7 +168,6 @@ export function AppLayout({ role }) {
               </Link>
             )}
             <LangToggle dark />
-            <span className="app__avatar" title={`${user.displayName} · ${user.email}`} aria-label={user.displayName}>{initials}</span>
             <button className="app__out" onClick={signOut} aria-label={tr('Keluar', 'Sign out')}><Icon name="logout" size={18} /><span className="apptop__outlabel" aria-hidden="true">{tr('Keluar', 'Sign out')}</span></button>
           </div>
         </div>
