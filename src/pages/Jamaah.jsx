@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { BadgeChip, CopyButton, ShortHash, useShowMore, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill, useConfirm } from '../components/ui'
+import { BackButton, BadgeChip, CopyButton, ShortHash, useShowMore, Disclaimer, HashLine, LoadState, Modal, PillButton, Progress, StatusPill, useConfirm } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -196,8 +196,10 @@ export function PpiuPilgrimView() {
   const res = useResource(() => api('/ppiu/pilgrims/' + id, { auth: 'staff' }), [id])
   return (
     <div className="appage">
-      <Link to={res.data ? '/mitra/grup/' + res.data.group.id : '/mitra'} className="back"><Icon name="arrowLeft" size={16} />{tr('Kembali ke grup', 'Back to group')}</Link>
-      <p className="viewas"><Icon name="users" size={16} />{tr('Pratinjau: ini yang dilihat jamaah di halaman statusnya.', 'Preview: this is what the pilgrim sees on their status page.')}</p>
+      <div className="titled titled--note">
+        <BackButton to={res.data ? '/mitra/grup/' + res.data.group.id : '/mitra'} label={tr('Kembali ke grup', 'Back to group')} />
+        <p className="viewas"><Icon name="users" size={16} />{tr('Pratinjau: ini yang dilihat jamaah di halaman statusnya.', 'Preview: this is what the pilgrim sees on their status page.')}</p>
+      </div>
       <div className="page--status viewas__body">
         <LoadState res={res}>{res.data && <StatusView data={res.data} />}</LoadState>
       </div>

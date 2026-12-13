@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Icon, { PROOF_ICON, STATUS_ICON } from '../components/Icon'
-import { BadgeChip, LoadState, Modal, PillButton, Progress, QRCode, StatusPill, badgeUrl, useConfirm } from '../components/ui'
+import { BackButton, BadgeChip, LoadState, Modal, PillButton, Progress, QRCode, StatusPill, badgeUrl, useConfirm } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { useStore, effectiveStatus, deadlineOf, daysBetween, departLabel } from '../lib/store'
 import { api, useResource } from '../lib/api'
@@ -194,8 +194,12 @@ export function GroupNew() {
 
   return (
     <div className="appage">
-      <Link to="/mitra" className="back"><Icon name="arrowLeft" size={16} />{tr('Ringkasan', 'Overview')}</Link>
-      <header className="appage__head"><h1>{tr('Buat grup keberangkatan', 'Create a departure group')}</h1></header>
+      <header className="appage__head">
+        <div className="titled">
+          <BackButton to="/mitra" label={tr('Kembali ke ringkasan', 'Back to overview')} />
+          <h1>{tr('Buat grup keberangkatan', 'Create a departure group')}</h1>
+        </div>
+      </header>
       <form className="formgrid" onSubmit={submit}>
         <section className="panel">
           <h2>{tr('Perjalanan', 'Trip')}</h2>
@@ -275,9 +279,9 @@ export function GroupDetail() {
 
   return (
     <div className="appage">
-      <Link to="/mitra" className="back"><Icon name="arrowLeft" size={16} />{tr('Ringkasan', 'Overview')}</Link>
       <header className="appage__head">
-        <div>
+        <div className="titled">
+          <BackButton to="/mitra" label={tr('Kembali ke ringkasan', 'Back to overview')} />
           <h1>{pick(g.name)}</h1>
           <p className="muted">{g.id} · {fmtDate(g.depart)} – {fmtDate(g.return)} · {g.airline} {g.flight}</p>
         </div>

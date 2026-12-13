@@ -24,6 +24,15 @@ export function PillButton({ to, onClick, children, variant = 'gold', type = 'bu
   return <button type={type} onClick={onClick} className={cls} disabled={disabled}>{inner}</button>
 }
 
+// Tombol kembali berbentuk kotak membulat, diletakkan sebaris dengan judul halaman
+export function BackButton({ to, label }) {
+  return (
+    <Link to={to} className="backbtn" aria-label={label} title={label}>
+      <Icon name="chevronLeft" size={20} stroke={2.2} />
+    </Link>
+  )
+}
+
 export function StatusPill({ status, large }) {
   const { pick } = useLang()
   return (
