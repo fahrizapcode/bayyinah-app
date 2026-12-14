@@ -42,6 +42,12 @@ export const BADGE_RULE = {
   new: { id: 'Travel baru, belum ada grup dengan semua bukti terverifikasi.', en: 'New agency, no group has every proof verified yet.' },
 }
 
+// Alasan pencabutan lencana, sama dengan aturan publik lencana "Dicabut"
+export const REVOKE_REASONS = {
+  fake_proof: { id: 'Bukti terbukti palsu', en: 'Proof was found to be fake' },
+  no_booking: { id: 'Grup gagal berangkat karena pemesanan tidak ada', en: 'A group failed to depart because nothing was booked' },
+}
+
 export const REJECT_REASONS = [
   { id: 'Nama di pemesanan tidak sama dengan paspor', en: 'Name on booking does not match passport' },
   { id: 'Kode booking tidak ditemukan di maskapai', en: 'Booking code not found at the airline' },

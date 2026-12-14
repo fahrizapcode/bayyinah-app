@@ -5,7 +5,7 @@ import { HashLine, LoadState, Modal, PillButton, StatusPill, useConfirm } from '
 import { useLang } from '../lib/i18n'
 import { useStore, deadlineOf, daysBetween, daysLeftText } from '../lib/store'
 import { api, apiFile, useResource } from '../lib/api'
-import { BADGE_LABEL, PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, REJECT_REASONS, STATUS_LABEL, TODAY } from '../lib/data'
+import { BADGE_LABEL, PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, REJECT_REASONS, REVOKE_REASONS, STATUS_LABEL, TODAY } from '../lib/data'
 
 export default function Verifier() {
   const { tr, pick, fmtDate, fmtDateTime } = useLang()
@@ -401,6 +401,8 @@ export default function Verifier() {
         )}
       </section>
 
+      <DangerZone confirm={confirm} onRevoked={() => batchRes.reload()} />
+
       {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
       {confirmDialog}
     </div>
@@ -531,5 +533,75 @@ function PendingPreview({ count }) {
           )
       )}
     </div>
+  )
+}
+
+// Zona berbahaya: pencabutan lencana adalah keputusan manual yang permanen
+function DangerZone({ confirm, onRevoked }) {
+  const { tr, pick } = useLang()
+  const { toast } = useStore()
+  const ppiuRes = useResource(() => api('/ppius'), [])
+  const [ppiuId, setPpiuId] = useState('')
+  const [reason, setReason] = useState('fake_proof')
+  const [detail, setDetail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const options = (ppiuRes.data || []).filter((p) => p.badge !== 'revoked')
+
+  const submit = async (e) => {
+    e.preventDefault()
+    const ppiu = options.find((p) => p.id === ppiuId)
+    if (!ppiu) return
+    const sure = await confirm({
+      title: tr(`Cabut lencana ${ppiu.name}?`, `Revoke the badge of ${ppiu.name}?`),
+      message: tr('Lencana berubah jadi Dicabut di halaman publik dan tidak akan naik lagi lewat aturan otomatis.', 'The badge becomes Revoked on the public page and automatic rules will not lift it again.'),
+      details: [
+        [tr('Travel', 'Agency'), `${ppiu.name} · ${ppiu.license}`],
+        [tr('Lencana sekarang', 'Current badge'), pick(BADGE_LABEL[ppiu.badge])],
+        [tr('Alasan', 'Reason'), pick(REVOKE_REASONS[reason]) + (detail.trim() ? `. ${detail.trim()}` : '')],
+      ],
+      note: tr('Pencabutan dicatat permanen di blockchain pada batch berikutnya dan tidak bisa dihapus.', 'The revocation is written permanently on-chain in the next batch and cannot be deleted.'),
+      confirmLabel: tr('Ya, cabut lencana', 'Yes, revoke badge'),
+      danger: true,
+    })
+    if (!sure) return
+    setBusy(true)
+    try {
+      await api(`/verifier/ppius/${ppiu.id}/revoke`, { method: 'POST', auth: 'staff', body: { reason, detail: detail.trim() || undefined } })
+      toast(tr(`Lencana ${ppiu.name} dicabut`, `${ppiu.name}'s badge revoked`))
+      setPpiuId(''); setDetail('')
+      ppiuRes.reload(); onRevoked()
+    } catch (err) {
+      toast(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="panel dangerzone" aria-labelledby="danger-title">
+      <div className="panel__head">
+        <h2 id="danger-title">{tr('Zona berbahaya', 'Danger zone')}</h2>
+      </div>
+      <p className="muted">{tr('Cabut lencana travel bila buktinya terbukti palsu atau grupnya gagal berangkat karena pemesanan tidak ada. Keputusan ini permanen.', 'Revoke an agency badge when its proof is shown to be fake or a group failed to depart because nothing was booked. This is permanent.')}</p>
+      <form className="dangerzone__form" onSubmit={submit}>
+        <label className="field"><span>{tr('Travel', 'Agency')}</span>
+          <select id="revoke-ppiu" required value={ppiuId} onChange={(e) => setPpiuId(e.target.value)}>
+            <option value="">{tr('Pilih travel', 'Choose an agency')}</option>
+            {options.map((p) => <option key={p.id} value={p.id}>{p.name} · {pick(BADGE_LABEL[p.badge])}</option>)}
+          </select>
+        </label>
+        <label className="field"><span>{tr('Alasan', 'Reason')}</span>
+          <select id="revoke-reason" value={reason} onChange={(e) => setReason(e.target.value)}>
+            {Object.entries(REVOKE_REASONS).map(([k, v]) => <option key={k} value={k}>{pick(v)}</option>)}
+          </select>
+        </label>
+        <label className="field dangerzone__detail"><span>{tr('Keterangan (opsional)', 'Details (optional)')}</span>
+          <textarea id="revoke-detail" rows="2" maxLength={300} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={tr('Contoh: tiket grup G-2612 tidak ditemukan di sistem maskapai', 'Example: group G-2612 tickets are not in the airline system')} />
+        </label>
+        <div className="dangerzone__actions">
+          <button type="submit" className="btn btn--danger" disabled={busy || !ppiuId}><Icon name="x" size={16} />{busy ? tr('Mencabut…', 'Revoking…') : tr('Cabut lencana', 'Revoke badge')}</button>
+        </div>
+      </form>
+    </section>
   )
 }
