@@ -8,6 +8,7 @@ const ABI = [
   'function verifyRecord(uint256 batchId, bytes32 recordHash, bytes32[] proof) view returns (bool)',
   'function batchCount() view returns (uint256)',
   'function batchIdByRoot(bytes32 root) view returns (uint256)',
+  'function badgeOf(bytes32 ppiuId) view returns (uint8)',
   'function ANCHOR_ROLE() view returns (bytes32)',
   'function hasRole(bytes32 role, address account) view returns (bool)',
   'event BatchAnchored(uint256 indexed batchId, bytes32 indexed root, uint32 recordCount, uint64 anchoredAt)',
@@ -127,6 +128,14 @@ export async function pushBadge(ppiuChainId, badgeCode, note) {
   const tx = await c.contract.setBadge(ppiuChainId, badgeCode, keccakText(note))
   const receipt = await tx.wait()
   return { txHash: receipt.hash }
+}
+
+// Lencana travel yang tersimpan di kontrak (0 = belum pernah ditulis), hanya membaca
+export async function readBadge(ppiuChainId) {
+  const c = await getClient()
+  const code = Number(await withTimeout(c.contract.badgeOf(ppiuChainId)))
+  const explorer = EXPLORERS[c.chainId]
+  return { code, chainId: c.chainId, network: NETWORKS[c.chainId] || `chain ${c.chainId}`, contractUrl: explorer ? `${explorer}/address/${config.chain.registryAddress}#readContract` : null }
 }
 
 export async function verifyOnChain(chainBatchId, recordHash, proof) {

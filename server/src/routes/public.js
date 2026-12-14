@@ -2,8 +2,8 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { json } from '../db.js'
 import { buildTree, verifyProof } from '../merkle.js'
-import { chainEnabled, chainInfo, explorerTx, verifyOnChain } from '../chain.js'
-import { activeGroupsOf, getPpiu, membersOf, ppiuFromRow } from '../domain.js'
+import { chainEnabled, chainInfo, explorerTx, readBadge, verifyOnChain } from '../chain.js'
+import { BADGE_BY_CODE, activeGroupsOf, compareChainBadge, getPpiu, membersOf, ppiuChainId, ppiuFromRow } from '../domain.js'
 import { HttpError, registerPpiu } from '../services.js'
 import { finishLogin, requestOtp, startLogin, verifyOtp } from '../auth.js'
 import { body, h } from './util.js'
@@ -18,6 +18,24 @@ export default function publicRoutes(db) {
     const rows = db.prepare("SELECT * FROM ppius WHERE status = 'active' ORDER BY name").all().map((row) => ppiuFromRow(db, row))
     const q = String(req.query.q || '').toLowerCase()
     return rows.filter((p) => !q || `${p.name} ${p.license} ${p.city}`.toLowerCase().includes(q))
+  }))
+
+  // Cek lencana ke kontrak: dibaca langsung dari chain setiap kali halaman lencana dibuka
+  r.get('/ppius/:id/chain-badge', h(async (req) => {
+    const ppiu = getPpiu(db, req.params.id)
+    if (!ppiu || ppiu.status !== 'active') throw new HttpError(404, 'Agency not found')
+    const key = ppiuChainId(ppiu.license)
+    if (!chainEnabled()) return { state: 'local', app: ppiu.badge, key }
+    const pending = db.prepare("SELECT COUNT(*) AS n FROM badge_events WHERE ppiu_id = ? AND chain_status = 'pending'").get(ppiu.id).n
+    try {
+      const chain = await readBadge(key)
+      return {
+        state: compareChainBadge(ppiu.badge, chain.code, pending), app: ppiu.badge,
+        onchain: BADGE_BY_CODE[chain.code] || null, onchainCode: chain.code, network: chain.network, contractUrl: chain.contractUrl, key,
+      }
+    } catch {
+      return { state: 'unavailable', app: ppiu.badge, key }
+    }
   }))
 
   r.get('/ppius/:id', h((req) => {

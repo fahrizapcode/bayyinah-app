@@ -26,7 +26,10 @@ export default function Verifier() {
 
   const queue = queueRes.data || []
   const audit = auditRes.data || []
-  const items = queue.filter((q) => filter === 'all' || q.type === filter)
+  // Filter hanya untuk jenis bukti yang ada di antrean; filter yang jenisnya sudah habis kembali ke "Semua"
+  const queuedTypes = PROOF_TYPES.filter((t) => queue.some((q) => q.type === t))
+  const activeFilter = filter !== 'all' && !queuedTypes.includes(filter) ? 'all' : filter
+  const items = queue.filter((q) => activeFilter === 'all' || q.type === activeFilter)
   const keyOf = (q) => q.pilgrim.id + ':' + q.type
   const sel = items.find((q) => keyOf(q) === selKey) || items[0]
   const ageHours = (q) => Math.max(1, Math.round((Date.now() - new Date(q.proof.uploadedAt)) / 3600000))
@@ -237,10 +240,12 @@ export default function Verifier() {
         </section>
       )}
 
-      <div className="chips">
-        <button className={filter === 'all' ? 'is-on' : ''} onClick={() => setFilter('all')}>{tr('Semua', 'All')}</button>
-        {PROOF_TYPES.map((t) => <button key={t} className={filter === t ? 'is-on' : ''} onClick={() => setFilter(t)}>{pick(PROOF_LABEL[t])}</button>)}
-      </div>
+      {queuedTypes.length > 0 && (
+        <div className="chips">
+          <button className={activeFilter === 'all' ? 'is-on' : ''} onClick={() => setFilter('all')}>{tr('Semua', 'All')} ({queue.length})</button>
+          {queuedTypes.map((t) => <button key={t} className={activeFilter === t ? 'is-on' : ''} onClick={() => setFilter(t)}>{pick(PROOF_LABEL[t])} ({queue.filter((q) => q.type === t).length})</button>)}
+        </div>
+      )}
 
       <LoadState res={queueRes}>
         <div className="console">
@@ -584,9 +589,9 @@ function DangerZone({ confirm, onRevoked }) {
   return (
     <section className="panel dangerzone" aria-labelledby="danger-title">
       <div className="panel__head">
-        <h2 id="danger-title">{tr('Zona berbahaya', 'Danger zone')}</h2>
+        <h2 id="danger-title">{tr('Cabut lencana travel', 'Revoke an agency badge')}</h2>
       </div>
-      <p className="muted">{tr('Cabut lencana travel bila buktinya terbukti palsu atau grupnya gagal berangkat karena pemesanan tidak ada. Keputusan ini permanen.', 'Revoke an agency badge when its proof is shown to be fake or a group failed to depart because nothing was booked. This is permanent.')}</p>
+      <p className="muted">{tr('Gunakan bila bukti travel terbukti palsu atau grupnya gagal berangkat karena pemesanan tidak ada. Keputusan ini permanen.', 'Revoke an agency badge when its proof is shown to be fake or a group failed to depart because nothing was booked. This is permanent.')}</p>
       <form className="dangerzone__form" onSubmit={submit}>
         <label className="field"><span>{tr('Travel', 'Agency')}</span>
           <select id="revoke-ppiu" required value={ppiuId} onChange={(e) => setPpiuId(e.target.value)}>

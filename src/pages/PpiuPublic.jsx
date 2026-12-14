@@ -4,7 +4,7 @@ import { BackButton, BadgeChip, useShowMore, Disclaimer, HashLine, LoadState, Pr
 import { useLang } from '../lib/i18n'
 import { effectiveStatus, departLabel } from '../lib/store'
 import { api, useResource } from '../lib/api'
-import { BADGE_RULE, PROOF_TYPES, TODAY } from '../lib/data'
+import { BADGE_LABEL, BADGE_RULE, PROOF_TYPES, TODAY } from '../lib/data'
 
 export default function PpiuPublic() {
   const { id } = useParams()
@@ -49,6 +49,7 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
               {p.checkedAt && <span>{tr('Dicek pada', 'Checked on')} {fmtDate(p.checkedAt, { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
             </div>
             <p className="badgehero__rule">{pick(BADGE_RULE[p.badge])}</p>
+            <ChainBadgeCheck id={p.id} badge={p.badge} />
           </div>
         </div>
         <div className="badgehero__qr">
@@ -111,4 +112,22 @@ function PpiuBody({ data, tr, pick, fmtDate, fmtDateTime }) {
       </div>
     </>
   )
+}
+
+// Lencana dibaca langsung dari kontrak dan dibandingkan dengan yang tampil di aplikasi
+function ChainBadgeCheck({ id, badge }) {
+  const { tr, pick } = useLang()
+  const res = useResource(() => api(`/ppius/${id}/chain-badge`), [id, badge])
+  const d = res.data
+  if (res.loading && !d) return <p className="chaincheck chaincheck--wait"><Icon name="clock" size={15} />{tr('Mencocokkan dengan blockchain…', 'Checking against the blockchain…')}</p>
+  if (!d || d.state === 'local') return null
+  const link = d.contractUrl && <a href={d.contractUrl} target="_blank" rel="noreferrer">{tr('Lihat di BaseScan', 'View on BaseScan')}</a>
+  if (d.state === 'match') return <p className="chaincheck chaincheck--ok"><Icon name="check" size={15} stroke={2.6} />{tr(`Sama dengan blockchain ${d.network}`, `Matches the ${d.network} blockchain`)}{link && <> · {link}</>}</p>
+  if (d.state === 'pending') return <p className="chaincheck chaincheck--wait"><Icon name="clock" size={15} />{tr('Perubahan terbaru menunggu dicatat ke blockchain (anchor otomatis tiap 1 jam)', 'The latest change is waiting to be written on-chain (auto-anchor every hour)')}{link && <> · {link}</>}</p>
+  if (d.state === 'mismatch') return (
+    <p className="chaincheck chaincheck--bad" role="alert"><Icon name="alert" size={15} />
+      {tr(`Tidak sama dengan blockchain: kontrak mencatat ${d.onchain ? pick(BADGE_LABEL[d.onchain]) : 'belum ada lencana'}`, `Does not match the blockchain: the contract holds ${d.onchain ? pick(BADGE_LABEL[d.onchain]) : 'no badge'}`)}{link && <> · {link}</>}
+    </p>
+  )
+  return <p className="chaincheck chaincheck--wait"><Icon name="alert" size={15} />{tr('Blockchain sedang tidak bisa dihubungi, coba muat ulang nanti', 'The blockchain cannot be reached right now, try again later')}</p>
 }

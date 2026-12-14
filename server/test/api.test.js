@@ -506,3 +506,18 @@ test('batch overview shows the automatic anchoring schedule', async () => {
   assert.ok(Math.abs(gap - 60 * 60_000) < 1000)
   assert.equal(res.body.pending, 0, 'the first automatic run anchored the pending records')
 })
+
+test('badge page compares the app badge with the one stored in the contract', async () => {
+  const { compareChainBadge } = await import('../src/domain.js')
+  assert.equal(compareChainBadge('verified', 2, 0), 'match')
+  assert.equal(compareChainBadge('verified', 3, 0), 'mismatch', 'changed in the database without going on-chain')
+  assert.equal(compareChainBadge('attention', 2, 1), 'pending', 'a newer badge is still waiting for setBadge')
+  assert.equal(compareChainBadge('new', 0, 0), 'mismatch', 'never written on-chain and nothing queued')
+
+  const { app: a, db } = await freshApp()
+  const id = db.prepare("SELECT id FROM ppius WHERE status = 'active' LIMIT 1").get().id
+  const res = await request(a).get(`/api/ppius/${id}/chain-badge`).expect(200)
+  assert.equal(res.body.state, 'local', 'tests run without a chain')
+  assert.match(res.body.key, /^0x[0-9a-f]{64}$/)
+  await request(a).get('/api/ppius/tidak-ada/chain-badge').expect(404)
+})
