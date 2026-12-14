@@ -160,6 +160,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .field input, .field select, .field textarea, .memberrow input, .search input {
   width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); outline: none; transition: border-color .15s, box-shadow .15s;
 }
+/* Panah dropdown sendiri, sedikit masuk dari tepi kanan (panah bawaan browser terlalu mepet) */
+.field select { appearance: none; -webkit-appearance: none; padding-right: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c6b66' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; background-size: 16px; cursor: pointer; }
 .field input:focus, .field select:focus, .field textarea:focus, .memberrow input:focus { border-color: var(--gold-600); box-shadow: 0 0 0 3px rgba(231, 181, 74, 0.2); }
 .field input:disabled { background: var(--paper); color: var(--muted); }
 .field--lg input { font-size: 20px; padding: 14px 16px; font-weight: 700; letter-spacing: .04em; }
