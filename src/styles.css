@@ -244,10 +244,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .sechead b, .split h2 b, .cta h2 b, .pagehead h1 b, .regsplit h1 b { font-weight: 800; }
 .sechead p { color: var(--muted); font-size: 16px; }
 .sechead--center { margin-inline: auto; text-align: center; }
-/* Ornamen bintang delapan, mengisi ruang kosong di kanan judul seksi */
-.has-ornament { position: relative; }
-.ornament { position: absolute; pointer-events: none; }
-.ornament--cara-kerja { top: -40px; right: 8px; width: 168px; height: 168px; color: var(--pine-700); }
+/* Ornamen bintang delapan: pusatnya di sudut seksi, jadi yang terlihat hanya seperempat.
+   Setengah ukurannya tidak boleh melebihi padding seksi (88px, di HP 64px) supaya tidak kena teks. */
+.has-ornament { position: relative; overflow: hidden; }
+.has-ornament > .container { position: relative; }
+.ornament { position: absolute; width: var(--orn, 168px); height: var(--orn, 168px); color: var(--pine-700); pointer-events: none; }
+.ornament--tr { top: calc(var(--orn, 168px) / -2); right: calc(var(--orn, 168px) / -2); }
+.ornament--bl { bottom: calc(var(--orn, 168px) / -2); left: calc(var(--orn, 168px) / -2); }
+@media (max-width: 640px) { .has-ornament { --orn: 120px; } }
 .sechead--split { max-width: none; grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; }
 .sechead--split > div, .sechead--stack > div { display: grid; gap: 16px; justify-items: start; }
 .sechead--stack { gap: 16px; max-width: none; }
@@ -892,8 +896,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .compare { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .compare__head { display: none; }
   .only-wide { display: none !important; }
-  .ornament--cara-kerja { width: 120px; height: 120px; top: -8px; }
-  .has-ornament > .sechead { padding-right: 140px; }
   .only-narrow { display: block; }
   .sechead--stack > .sechead__aside { display: block; }
   .compare__row { display: grid; border: 1px solid var(--line-dark); border-radius: var(--r-lg); overflow: hidden; }
@@ -1047,6 +1049,3 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .iconbtn { width: 40px; height: 40px; }
   .chips button { padding: 9px 14px; }
 }
-
-/* Ornamen: di HP tidak ada ruang kosong di samping judul */
-@media (max-width: 640px) { .ornament { display: none; } .has-ornament > .sechead { padding-right: 0; } }

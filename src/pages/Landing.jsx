@@ -178,9 +178,10 @@ export default function Landing() {
       </section>
 
       {/* CARA KERJA */}
-      <section className="section section--paper" id="cara-kerja">
-        <div className="container has-ornament">
-          <Ornament className="ornament ornament--cara-kerja" />
+      <section className="section section--paper has-ornament" id="cara-kerja">
+        <Ornament className="ornament ornament--tr" />
+        <Ornament className="ornament ornament--bl" />
+        <div className="container">
           <div className="sechead">
             <h2>{tr('Cara kerja', 'How it')} <b>{tr('verifikasi', 'works')}</b></h2>
             <p>{tr('Bukti yang tidak cocok dikembalikan ke PPIU untuk diperbaiki. Setiap keputusan verifikator tercatat dan bisa dicek keasliannya.', 'Proof that does not match goes back to the agency to fix. Every verifier decision is recorded and can be checked for authenticity.')}</p>
