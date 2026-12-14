@@ -898,14 +898,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .footer__base { flex-direction: column; gap: 6px; margin-top: 28px; }
   .row2, .row3, .pickpeople__list { grid-template-columns: 1fr; }
   .badgehero, .badgepanel { flex-direction: column; }
-  /* HP: tanpa kartu; tombol kembali, inisial, dan nama travel sebaris; status dan aturan selebar layar */
+  /* HP: tanpa kartu; baris atas tombol kembali, inisial, dan nama travel; kota dan izin, status, dan aturan di bawahnya selebar layar */
   .badgehero { padding: 0; background: none; border: 0; border-radius: 0; }
   .badgehero__main { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 12px; align-items: center; }
-  .badgehero__main > .backbtn { grid-row: span 2; margin: 0; }
-  .badgehero__main > .ppiucard__mono--lg { grid-row: span 2; width: 48px; height: 48px; border-radius: 12px; font-size: 17px; }
+  .badgehero__main > .backbtn { margin: 0; }
+  .badgehero__main > .ppiucard__mono--lg { width: 48px; height: 48px; border-radius: 12px; font-size: 17px; }
   .badgehero__title { display: contents; }
-  .badgehero__title h1 { grid-column: 3; align-self: end; font-size: 22px; line-height: 1.2; }
-  .badgehero__title > p:not(.badgehero__rule) { grid-column: 3; align-self: start; font-size: 13px; margin-top: 2px; }
+  .badgehero__title h1 { grid-column: 3; font-size: 22px; line-height: 1.2; }
+  .badgehero__title > p:not(.badgehero__rule) { grid-column: 1 / -1; font-size: 13px; margin-top: 14px; }
   .badgehero__status, .badgehero__rule { grid-column: 1 / -1; }
   .badgehero__rule { margin-top: 10px; }
   .badgehero__qr, .badgepanel__qr { justify-items: start; }
