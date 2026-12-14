@@ -78,6 +78,20 @@ export default function verifierRoutes(db) {
     })),
   })))
 
+  // Isi batch berikutnya: catatan yang belum masuk batch (persis yang akan jadi daun Merkle)
+  // dan perubahan lencana yang belum dikirim lewat setBadge
+  r.get('/batches/pending', h(() => {
+    const badgeOwner = db.prepare('SELECT p.name FROM badge_events e JOIN ppius p ON p.id = e.ppiu_id WHERE e.record_hash = ?')
+    const records = db.prepare('SELECT hash, kind, payload_json, created_at FROM records WHERE batch_id IS NULL ORDER BY created_at, rowid').all()
+      .map((r) => ({
+        hash: r.hash, kind: r.kind, createdAt: r.created_at, payload: json.parse(r.payload_json),
+        ppiuName: r.kind === 'badge' ? badgeOwner.get(r.hash)?.name ?? null : undefined,
+      }))
+    const badges = db.prepare("SELECT e.at, e.badge, p.name FROM badge_events e JOIN ppius p ON p.id = e.ppiu_id WHERE e.chain_status = 'pending' ORDER BY e.at, e.id").all()
+      .map((b) => ({ at: b.at, badge: b.badge, ppiuName: b.name }))
+    return { records, badges }
+  }))
+
   r.post('/batches/anchor', h(() => anchorPending(db)))
 
   return r

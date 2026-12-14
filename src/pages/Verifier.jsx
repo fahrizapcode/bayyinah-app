@@ -5,7 +5,7 @@ import { HashLine, LoadState, Modal, PillButton, StatusPill, useConfirm } from '
 import { useLang } from '../lib/i18n'
 import { useStore, deadlineOf, daysBetween, daysLeftText } from '../lib/store'
 import { api, apiFile, useResource } from '../lib/api'
-import { PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, REJECT_REASONS, TODAY } from '../lib/data'
+import { BADGE_LABEL, PROOF_LABEL, PROOF_SOURCE, PROOF_TYPES, REJECT_REASONS, STATUS_LABEL, TODAY } from '../lib/data'
 
 export default function Verifier() {
   const { tr, pick, fmtDate, fmtDateTime } = useLang()
@@ -141,6 +141,7 @@ export default function Verifier() {
       message: onchain
         ? tr(`${pending} catatan dikumpulkan menjadi satu batch dan ditulis ke ${chain.network}.`, `${pending} records are batched and written to ${chain.network}.`)
         : tr(`${pending} catatan dikumpulkan menjadi satu batch.`, `${pending} records are collected into one batch.`),
+      extra: <PendingPreview count={pending} />,
       note: onchain ? tr('Transaksi memakai saldo dompet server dan tidak bisa dibatalkan.', 'The transaction uses the server wallet balance and cannot be undone.') : undefined,
       confirmLabel: tr('Ya, tulis batch', 'Yes, write batch'),
     })
@@ -470,4 +471,65 @@ function compareRows(q, tr, pick, fmtDate) {
     { label: tr('Kamar', 'Rooms'), a: tr('3 kamar (quad)', '3 rooms (quad)'), b: tr('3 kamar (quad)', '3 rooms (quad)') },
     { label: tr('Status QR', 'QR status'), a: tr('Kontrak aktif', 'Contract active'), b: tr('Kontrak aktif', 'Contract active') },
   ]
+}
+
+// Isi batch berikutnya, dibuka dari dialog konfirmasi: catatan yang akan jadi daun Merkle
+// dan perubahan lencana yang ikut dikirim lewat setBadge
+function PendingPreview({ count }) {
+  const { tr, pick, fmtDateTime } = useLang()
+  const [open, setOpen] = useState(false)
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const toggle = async () => {
+    setOpen((o) => !o)
+    if (data || open) return
+    try {
+      setData(await api('/verifier/batches/pending', { auth: 'staff' }))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+  const describe = (r) => {
+    const p = r.payload
+    // ID samaran jamaah dipendekkan; nama asli memang tidak pernah masuk catatan
+    const who = p.pilgrim ? `${tr('jamaah', 'pilgrim')} ${String(p.pilgrim).slice(0, 10)}…` : ''
+    if (r.kind === 'proof') return [`${pick(PROOF_LABEL[p.proof]) || p.proof} · ${STATUS_LABEL[p.status] ? pick(STATUS_LABEL[p.status]) : p.status}`, `${p.group} · ${who}`]
+    if (r.kind === 'deposit') return [`${tr('Setoran', 'Deposit')} · Rp${Number(p.amount).toLocaleString('id-ID')}`, `${p.group} · ${who}`]
+    if (r.kind === 'badge') return [`${tr('Lencana', 'Badge')} · ${BADGE_LABEL[p.badge] ? pick(BADGE_LABEL[p.badge]) : p.badge}`, r.ppiuName || p.ppiu]
+    return [r.kind, '']
+  }
+  return (
+    <div className="pendingpreview">
+      <div className="pendingpreview__head">
+        <span><b>{count}</b> {tr('catatan dalam batch ini', 'records in this batch')}</span>
+        <button type="button" className="linkbtn" aria-expanded={open} onClick={toggle}>
+          {open ? tr('Sembunyikan', 'Hide') : tr('Lihat catatan', 'View records')}
+        </button>
+      </div>
+      {open && (
+        error ? <p className="formerror" role="alert">{error}</p>
+          : !data ? <p className="muted small">{tr('Memuat…', 'Loading…')}</p>
+          : (
+            <>
+              <ol className="pendinglist">
+                {data.records.map((r) => {
+                  const [main, sub] = describe(r)
+                  return (
+                    <li key={r.hash}>
+                      <div><b>{main}</b><small>{sub}</small></div>
+                      <div className="pendinglist__meta"><small>{fmtDateTime(r.createdAt)}</small><code title={r.hash}>{r.hash.slice(0, 10)}…</code></div>
+                    </li>
+                  )
+                })}
+              </ol>
+              {data.badges.length > 0 && (
+                <p className="muted small">{tr(
+                  `Juga dikirim: ${data.badges.length} perubahan lencana lewat setBadge (${data.badges.map((b) => `${b.ppiuName} → ${pick(BADGE_LABEL[b.badge])}`).join(', ')}).`,
+                  `Also sent: ${data.badges.length} badge change(s) via setBadge (${data.badges.map((b) => `${b.ppiuName} → ${pick(BADGE_LABEL[b.badge])}`).join(', ')}).`)}</p>
+              )}
+            </>
+          )
+      )}
+    </div>
+  )
 }

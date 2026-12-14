@@ -414,3 +414,14 @@ test('only a finished group with every proof verified counts, even with no activ
   assert.equal(recomputeBadge(db, id), 'verified', 'no active group left, but the clean finished group still counts')
   assert.equal(getPpiu(db, id).groupsDone, 1)
 })
+
+test('verifier can preview exactly which records the next batch will hold', async () => {
+  const { app: a, db, verifier } = await freshApp()
+  const pending = db.prepare('SELECT COUNT(*) AS n FROM records WHERE batch_id IS NULL').get().n
+  const res = await request(a).get('/api/verifier/batches/pending').set('authorization', verifier).expect(200)
+  assert.equal(res.body.records.length, pending)
+  assert.ok(res.body.records.every((r) => r.hash && r.kind && r.payload))
+  const badge = res.body.records.find((r) => r.kind === 'badge')
+  if (badge) assert.ok(badge.ppiuName, 'badge records name the agency')
+  await request(a).get('/api/verifier/batches/pending').expect(401)
+})

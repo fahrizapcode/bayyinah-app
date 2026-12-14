@@ -560,6 +560,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .modal--confirm { z-index: 110; }
 .modal__box--confirm { max-width: 440px; }
 .kv__row { display: contents; }
+.pendingpreview { display: grid; gap: 10px; }
+.pendingpreview__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; background: var(--paper); border-radius: var(--r-sm); font-size: 14px; }
+.pendinglist { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.pendinglist li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; font-size: 13.5px; }
+.pendinglist li + li { border-top: 1px solid var(--line); }
+.pendinglist li > div { display: grid; gap: 2px; min-width: 0; }
+.pendinglist small { color: var(--muted); font-size: 12px; }
+.pendinglist__meta { justify-items: end; text-align: right; flex: none; }
+.pendinglist code { font-size: 11.5px; color: var(--muted); }
 .confirm__note { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--bad); background: var(--bad-bg); border-radius: var(--r-md); padding: 10px 12px; }
 .confirm__note svg { flex: none; margin-top: 2px; }
 .confirm__actions { justify-content: flex-end; }
