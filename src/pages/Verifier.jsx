@@ -589,7 +589,7 @@ function DangerZone({ confirm, onRevoked }) {
   return (
     <section className="panel dangerzone" aria-labelledby="danger-title">
       <div className="panel__head">
-        <h2 id="danger-title">{tr('Zona berbahaya', 'Danger zone')}</h2>
+        <h2 id="danger-title">{tr('Cabut lencana travel', 'Revoke an agency badge')}</h2>
       </div>
       <p className="muted">{tr('Cabut lencana travel bila buktinya terbukti palsu atau grupnya gagal berangkat karena pemesanan tidak ada. Keputusan ini permanen.', 'Revoke an agency badge when its proof is shown to be fake or a group failed to depart because nothing was booked. This is permanent.')}</p>
       <form className="dangerzone__form" onSubmit={submit}>
