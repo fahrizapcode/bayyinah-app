@@ -200,7 +200,7 @@ export default function Landing() {
 
       {/* TRAVEL TERVERIFIKASI */}
       <section className="section has-ornament">
-        <StarRing className="ornament ornament--peek-bl" />
+        <StarRing className="ornament ornament--peek-tl" />
         <div className="container">
           <div className="sechead sechead--split">
             <h2>{tr('Travel dengan', 'Agencies with a')} <b>{tr('lencana terverifikasi', 'verified badge')}</b></h2>
