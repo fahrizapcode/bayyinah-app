@@ -259,7 +259,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .ornament--peek-tl { left: calc(var(--orn) / -2); top: calc(var(--orn) / -2); }
 .ornament--peek-tr { right: calc(var(--orn) / -2); top: calc(var(--orn) / -2); }
 @media (max-width: 640px) { .ornament--peek-tl, .ornament--peek-tr { --orn: 594px; } }
-/* Bintang Empat bukti 0,9x dari ukuran besar */
+/* Ornamen Empat bukti 0,9x dari ukuran besar */
 .ornament--peek-tr.ornament--small { --orn: 826px; }
 @media (max-width: 640px) { .ornament--peek-tr.ornament--small { --orn: 535px; } }
 .sechead--split { max-width: none; grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; }
