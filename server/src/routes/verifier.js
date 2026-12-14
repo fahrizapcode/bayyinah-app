@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { json } from '../db.js'
 import { requireRole } from '../auth.js'
-import { anchorPending } from '../anchor.js'
+import { anchorPending, autoAnchor } from '../anchor.js'
 import { chainInfo, explorerTx } from '../chain.js'
 import { getGroup, getPpiu, pilgrimFromRow } from '../domain.js'
 import { HttpError, listRegistrations, listReports, resolveReport, revokeBadge, reviewProof, reviewRegistration } from '../services.js'
@@ -78,6 +78,7 @@ export default function verifierRoutes(db) {
   r.get('/batches', h(async () => ({
     chain: await chainInfo(),
     pending: db.prepare('SELECT COUNT(*) AS n FROM records WHERE batch_id IS NULL').get().n,
+    auto: { ...autoAnchor },
     batches: db.prepare('SELECT * FROM batches ORDER BY id DESC LIMIT 20').all().map((b) => ({
       id: b.id, root: b.root, count: b.record_count, status: b.status, chainId: b.chain_id, chainBatchId: b.chain_batch_id,
       txHash: b.tx_hash, txUrl: explorerTx(b.chain_id, b.tx_hash), error: b.error, createdAt: b.created_at, anchoredAt: b.anchored_at,

@@ -132,6 +132,9 @@ export default function Verifier() {
   }
 
   const openReports = (reportRes.data || []).filter((r) => r.status === 'open')
+  // Jadwal tulis batch otomatis dari server (jam ditampilkan di zona waktu perangkat)
+  const auto = batchRes.data?.auto
+  const clock = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
   const anchorNow = async () => {
     const { chain, pending } = batchRes.data
@@ -175,7 +178,7 @@ export default function Verifier() {
         <div className={queue.some((q) => ageHours(q) > 48) ? 'kpi--warn' : ''}><span>{tr('Lewat 48 jam', 'Over 48 hours')}</span><b>{queue.filter((q) => ageHours(q) > 48).length}</b><small>{tr('perlu diprioritaskan', 'prioritise these')}</small></div>
         <div><span>{tr('Keputusan terakhir', 'Recent decisions')}</span><b>{audit.length}</b><small>{audit.filter((a) => a.status === 'rejected').length} {tr('ditolak', 'rejected')}</small></div>
         <div className={openReports.length ? 'kpi--warn' : ''}><span>{tr('Laporan jamaah', 'Pilgrim reports')}</span><b>{openReports.length}</b><small>{tr('belum ditangani', 'not handled yet')}</small></div>
-        <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.mode === 'unreachable' ? tr('chain tidak terhubung', 'chain unreachable') : batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
+        <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.mode === 'unreachable' ? tr('chain tidak terhubung', 'chain unreachable') : auto?.nextRunAt ? tr(`otomatis pukul ${clock(auto.nextRunAt)}`, `auto at ${clock(auto.nextRunAt)}`) : batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
       </div>
 
       {regRes.data?.length > 0 && (
@@ -374,6 +377,14 @@ export default function Verifier() {
                     ? tr(`Node blockchain di RPC_URL tidak menjawab (${batchRes.data.chain.error}). Catatan baru menunggu dan ditulis begitu node aktif lagi. Untuk Hardhat lokal, jalankan node dan deploy kontraknya dulu.`, `The blockchain node at RPC_URL is not answering (${batchRes.data.chain.error}). New records wait and are written once it is back. For local Hardhat, start the node and deploy the contract first.`)
                     : tr('Mode lokal: batch dibuat dan bisa dicek, tapi belum dikirim ke blockchain. Isi RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS di server/.env untuk mengaktifkan.', 'Local mode: batches are built and verifiable but not sent to the blockchain. Set RPC_URL, ANCHOR_PRIVATE_KEY, and REGISTRY_ADDRESS in server/.env to enable it.')}
                 </p>
+                {auto?.everyMinutes && (
+                  <p className="autoanchor">
+                    <Icon name="clock" size={14} />
+                    {tr(`Ditulis otomatis setiap ${auto.everyMinutes} menit`, `Written automatically every ${auto.everyMinutes} minutes`)}
+                    {auto.nextRunAt && <> · {tr('berikutnya pukul', 'next at')} <b>{clock(auto.nextRunAt)}</b></>}
+                    {auto.lastRunAt && <> · {tr('terakhir', 'last')} {clock(auto.lastRunAt)}</>}
+                  </p>
+                )}
               </div>
               <button className="btn btn--outline" onClick={anchorNow} disabled={busy || !batchRes.data?.pending}><Icon name="layers" size={16} />{tr('Tulis batch sekarang', 'Write batch now')}</button>
             </div>

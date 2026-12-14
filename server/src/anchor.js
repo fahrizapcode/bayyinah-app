@@ -5,6 +5,22 @@ import { BADGE_CODE, getPpiu, ppiuChainId } from './domain.js'
 
 let running = false
 
+// Jadwal penulisan otomatis, ditampilkan di konsol verifikator
+export const autoAnchor = { everyMinutes: null, lastRunAt: null, nextRunAt: null }
+
+export function startAutoAnchor(db, minutes, log = console) {
+  const ms = minutes * 60_000
+  const run = async () => {
+    autoAnchor.lastRunAt = new Date().toISOString()
+    autoAnchor.nextRunAt = new Date(Date.now() + ms).toISOString()
+    await anchorPending(db, log).catch((err) => log.error?.('[anchor]', err))
+  }
+  autoAnchor.everyMinutes = minutes
+  const first = run()
+  setInterval(run, ms)
+  return first
+}
+
 // Mengumpulkan semua catatan yang belum ditulis menjadi satu Merkle root,
 // lalu menulisnya ke kontrak BayyinahRegistry (atau menandainya "local" tanpa chain).
 export async function anchorPending(db, log = console) {
