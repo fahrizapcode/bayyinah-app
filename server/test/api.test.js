@@ -466,3 +466,23 @@ test('timestamps follow Jakarta time, not the server clock', async () => {
   // 20:00 UTC is already the next day in WIB
   assert.equal(localDate(new Date('2026-12-14T20:00:00Z')), '2026-12-15')
 })
+
+test('verifier revokes a badge with a reason; it stays revoked and is queued for setBadge', async () => {
+  const { app: a, db, ppiu, verifier } = await freshApp()
+  const { recomputeBadge } = await import('../src/domain.js')
+  const id = db.prepare("SELECT id FROM ppius WHERE status = 'active' LIMIT 1").get().id
+  await request(a).post(`/api/verifier/ppius/${id}/revoke`).set('authorization', ppiu).send({ reason: 'fake_proof' }).expect(403)
+  await request(a).post(`/api/verifier/ppius/${id}/revoke`).set('authorization', verifier).send({ reason: 'other' }).expect(400)
+
+  const res = await request(a).post(`/api/verifier/ppius/${id}/revoke`).set('authorization', verifier)
+    .send({ reason: 'fake_proof', detail: 'Tiket G-1 tidak ada di sistem maskapai' }).expect(200)
+  assert.equal(res.body.badge, 'revoked')
+  const pub = await request(a).get('/api/ppius/' + id).expect(200)
+  assert.equal(pub.body.ppiu.badge, 'revoked')
+  assert.match(pub.body.history[0].note.id, /Bukti terbukti palsu\. Tiket G-1/)
+  assert.equal(db.prepare("SELECT chain_status FROM badge_events WHERE record_hash = ?").get(res.body.hash).chain_status, 'pending')
+
+  assert.equal(recomputeBadge(db, id), 'revoked', 'automatic rules never lift a revoked badge')
+  const again = await request(a).post(`/api/verifier/ppius/${id}/revoke`).set('authorization', verifier).send({ reason: 'no_booking' }).expect(409)
+  assert.equal(again.body.errorId, 'Lencana travel ini sudah dicabut')
+})

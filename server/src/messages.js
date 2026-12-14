@@ -33,6 +33,7 @@ const EXACT = {
   'This proof is not waiting for review': 'Bukti ini tidak sedang menunggu pengecekan',
   'This registration has already been reviewed': 'Pendaftaran ini sudah ditinjau',
   'This report has already been handled': 'Laporan ini sudah ditangani',
+  'This agency badge is already revoked': 'Lencana travel ini sudah dicabut',
   'Too many attempts. Request a new code.': 'Terlalu banyak percobaan. Minta kode baru.',
   'Not found': 'Tidak ditemukan',
   'Something went wrong on our side. Please try again.': 'Terjadi kesalahan di server kami. Silakan coba lagi.',

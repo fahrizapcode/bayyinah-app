@@ -5,7 +5,7 @@ import { requireRole } from '../auth.js'
 import { anchorPending } from '../anchor.js'
 import { chainInfo, explorerTx } from '../chain.js'
 import { getGroup, getPpiu, pilgrimFromRow } from '../domain.js'
-import { HttpError, listRegistrations, listReports, resolveReport, reviewProof, reviewRegistration } from '../services.js'
+import { HttpError, listRegistrations, listReports, resolveReport, revokeBadge, reviewProof, reviewRegistration } from '../services.js'
 import { body, h, sendStoredFile } from './util.js'
 
 export default function verifierRoutes(db) {
@@ -66,6 +66,12 @@ export default function verifierRoutes(db) {
   r.post('/registrations/:id', h((req) => {
     const { approve } = body(req, z.object({ approve: z.boolean() }))
     return reviewRegistration(db, req.params.id, approve)
+  }))
+
+  /* --- Zona berbahaya: cabut lencana --- */
+  r.post('/ppius/:id/revoke', h((req) => {
+    const input = body(req, z.object({ reason: z.enum(['fake_proof', 'no_booking']), detail: z.string().max(300).optional() }))
+    return revokeBadge(db, { displayName: req.user.name }, req.params.id, input)
   }))
 
   /* --- Batch on-chain --- */

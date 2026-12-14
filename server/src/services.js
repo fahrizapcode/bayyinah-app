@@ -5,7 +5,7 @@ import { json, tx } from './db.js'
 import { nowStamp, today } from './config.js'
 import { createRecord, pseudonymOf, sha256Hex } from './records.js'
 import { PROOF_TYPES, effectiveStatus, getGroup, getPpiu, groupFromRow, membersOf, recomputeBadge, maskPhone, setBadge } from './domain.js'
-import { REJECT_REASONS, STATUS_LABEL, PROOF_LABEL } from '../../src/lib/data.js'
+import { REJECT_REASONS, REVOKE_REASONS, STATUS_LABEL, PROOF_LABEL } from '../../src/lib/data.js'
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -224,6 +224,22 @@ export function resolveReport(db, verifier, id, { status, note }) {
     ? `Laporan Anda ke Bayyinah sudah ditindaklanjuti.${note ? ' ' + note : ''}`
     : `Laporan Anda ke Bayyinah sudah dicek dan datanya sesuai sumber.${note ? ' ' + note : ''}`)
   return { id, status }
+}
+
+/* ---------- Pencabutan lencana ---------- */
+
+// Keputusan manual verifikator. Lencana "Dicabut" tidak pernah dihitung ulang otomatis,
+// dan perubahannya ikut dikirim ke chain lewat setBadge seperti lencana lain.
+export function revokeBadge(db, verifier, ppiuId, { reason, detail }) {
+  const ppiu = getPpiu(db, ppiuId)
+  if (!ppiu || ppiu.status !== 'active') throw new HttpError(404, 'Agency not found')
+  if (ppiu.badge === 'revoked') throw new HttpError(409, 'This agency badge is already revoked')
+  const base = REVOKE_REASONS[reason]
+  const extra = detail?.trim()
+  const note = { id: extra ? `${base.id}. ${extra}` : base.id, en: extra ? `${base.en}. ${extra}` : base.en }
+  const hash = setBadge(db, ppiu.id, 'revoked', note)
+  console.info(`[badge] ${ppiu.id} revoked by ${verifier.displayName}: ${reason}`)
+  return { id: ppiu.id, badge: 'revoked', hash }
 }
 
 /* ---------- Pendaftaran PPIU ---------- */
