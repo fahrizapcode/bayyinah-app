@@ -952,15 +952,19 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   /* Ringkasan PPIU: tabel grup jadi kartu bertumpuk */
   .table--groups thead { display: none; }
   .table--groups, .table--groups tbody { display: block; }
-  .table--groups tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  /* HP: tiap grup hanya nama dan kelengkapan bukti; detail lain ada di halaman grup */
+  .table--groups tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .table--groups td:nth-child(2), .table--groups td:nth-child(3), .table--groups td:nth-child(5), .table--groups td:nth-child(1) small { display: none; }
   .table--groups tr:last-child { border-bottom: 0; }
   .table--groups td { display: block; padding: 0; border: 0; font-size: 14px; }
-  .table--groups td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
-  .table--groups td:nth-child(6) { grid-column: 3; grid-row: 1; }
+  .table--groups td:nth-child(1) { grid-column: 1; grid-row: 1; align-self: center; }
+  .table--groups td:nth-child(6) { grid-column: 2; grid-row: 1; }
   .table--groups td:nth-child(6) .iconbtn { width: 36px; height: 36px; }
-  .table--groups td:nth-child(4), .table--groups td:nth-child(5) { grid-column: 1 / -1; }
+  .table--groups td:nth-child(4) { grid-column: 1 / -1; }
   .table--groups td[data-label]::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
-  .table--groups .cellprogress { min-width: 0; }
+  .table--groups .cellprogress { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+  .table--groups .cellprogress::before { grid-column: 1 / -1; }
+  .table--groups .cellprogress .progress { margin-bottom: 0; }
   .table--groups td[colspan] { grid-column: 1 / -1; }
 
   /* Panel lencana: QR kecil di samping keterangannya */
