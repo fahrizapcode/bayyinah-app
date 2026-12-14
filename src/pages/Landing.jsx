@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import Ornament, { Rosette, Star16 } from '../components/Ornament'
+import Ornament, { Rosette, StarRing } from '../components/Ornament'
 import { PillButton, BadgeChip, Disclaimer } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { api, useResource } from '../lib/api'
@@ -201,7 +201,7 @@ export default function Landing() {
 
       {/* TRAVEL TERVERIFIKASI */}
       <section className="section has-ornament">
-        <Star16 className="ornament ornament--peek-br ornament--spin" />
+        <StarRing className="ornament ornament--peek-tr ornament--spin" />
         <div className="container">
           <div className="sechead sechead--split">
             <h2>{tr('Travel dengan', 'Agencies with a')} <b>{tr('lencana terverifikasi', 'verified badge')}</b></h2>
