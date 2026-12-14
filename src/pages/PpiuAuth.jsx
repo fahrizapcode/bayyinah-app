@@ -179,13 +179,13 @@ export function SignIn() {
 
       <main className="signin__main">
         <div className="signin__top">
-          <Link to="/" className="signin__logo" aria-label={tr('Kembali ke beranda', 'Back to home')}><Logo /></Link>
-          <span className="signin__home"><BackButton to="/" label={tr('Kembali ke beranda', 'Back to home')} /><span>{tr('Beranda', 'Home')}</span></span>
+          <span className="signin__home"><BackButton to="/" label={tr('Kembali ke beranda', 'Back to home')} /><span>{tr('Kembali', 'Back')}</span></span>
         </div>
 
         <div className="signin__form">
           {!step ? (
             <>
+              <img className="signin__mark" src="/images/logo-mark.png" alt="Bayyinah" width="260" height="260" />
               <h1>{tr('Masuk ke Bayyinah', 'Sign in to Bayyinah')}</h1>
               <p className="muted">{role === 'ppiu'
                 ? tr('Kelola grup keberangkatan dan unggah bukti pemesanan jamaah.', 'Manage departure groups and upload pilgrim booking proof.')
@@ -207,7 +207,10 @@ export function SignIn() {
                 {error && <p className="formerror" role="alert">{error}</p>}
                 <PillButton type="submit" disabled={busy}>{busy ? tr('Memeriksa…', 'Checking…') : tr('Lanjut', 'Continue')}</PillButton>
               </form>
-              {role === 'ppiu' && <p className="muted small center">{tr('Belum terdaftar?', 'Not registered?')} <Link to="/mitra/daftar">{tr('Daftarkan travel', 'Register your agency')}</Link></p>}
+              {/* Tetap dirender untuk verifikator (tak terlihat) supaya posisi form tidak bergeser saat ganti peran */}
+              <p className={'muted small center' + (role === 'ppiu' ? '' : ' is-hidden')} aria-hidden={role !== 'ppiu'}>
+                {tr('Belum terdaftar?', 'Not registered?')} <Link to="/mitra/daftar" tabIndex={role === 'ppiu' ? undefined : -1}>{tr('Daftarkan travel', 'Register your agency')}</Link>
+              </p>
             </>
           ) : (
             <>

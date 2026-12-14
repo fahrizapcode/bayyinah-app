@@ -458,7 +458,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .signin__form .stack { gap: 18px; }
 .signin__form .field input { height: 50px; }
 .signin__caption .logo { height: 40px; margin-bottom: 14px; }
-.signin__logo { display: none !important; }
+.signin__mark { width: 64px; height: 64px; justify-self: center; margin-bottom: -4px; }
+.signin__form > h1, .signin__form > .muted { text-align: center; }
+.signin__form > .authcard__icon { justify-self: center; }
+.signin__form .is-hidden { visibility: hidden; }
 .signin__home { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; color: var(--muted); }
 .signin__form h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
 .signin__form > .muted { margin-top: -8px; }
@@ -468,8 +471,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 @media (max-width: 900px) {
   .signin { grid-template-columns: 1fr; }
   .signin__art { display: none; } /* di HP form langsung terlihat */
-  .signin__logo { display: block !important; }
-  .signin__home { display: none !important; }
   .signin__main { padding: 18px 20px 24px; }
   .signin__form { padding: 28px 0; margin: 0 auto; }
   .signin__form h1 { font-size: 24px; }
