@@ -244,17 +244,17 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .sechead b, .split h2 b, .cta h2 b, .pagehead h1 b, .regsplit h1 b { font-weight: 800; }
 .sechead p { color: var(--muted); font-size: 16px; }
 .sechead--center { margin-inline: auto; text-align: center; }
-/* Ornamen hiasan di tepi seksi. Ukurannya dijaga supaya bagian yang terlihat
-   tidak melewati padding seksi (88px, di HP 64px) dan tidak menyentuh teks. */
+/* Ornamen hiasan di tepi seksi */
 .has-ornament { position: relative; overflow: hidden; }
 .has-ornament > .container { position: relative; }
-.ornament { position: absolute; width: var(--orn, 168px); height: var(--orn, 168px); color: var(--pine-700); pointer-events: none; }
+.ornament { position: absolute; width: var(--orn, 252px); height: var(--orn, 252px); color: var(--pine-700); pointer-events: none; }
 /* Menempel di tepi kanan, setengahnya terpotong tepi atas seksi */
-.ornament--top-right { top: calc(var(--orn, 168px) / -2); right: 0; }
-/* Ukuran 1,5x hanya di layar lebar, saat sisi kanan judul seksi masih kosong */
-@media (min-width: 1400px) { .has-ornament { --orn: 252px; } }
+.ornament--top-right { top: calc(var(--orn, 252px) / -2); right: 0; }
+/* Lebih besar di layar lebar, saat sisi kanan judul seksi masih kosong */
+@media (min-width: 1400px) { .has-ornament { --orn: 378px; } }
+/* Di HP judul memenuhi lebar layar, jadi ornamen tetap kecil */
 @media (max-width: 640px) { .has-ornament { --orn: 120px; } }
-/* Seperempat besar di pojok (Empat bukti kiri bawah, Lencana kanan atas), samar (15%) supaya tidak mengganggu teks di atasnya */
+/* Seperempat besar di pojok (Empat bukti kanan atas, Lencana kiri bawah), samar (15%) supaya tidak mengganggu teks di atasnya */
 .ornament--peek-bl, .ornament--peek-tr { --orn: 918px; opacity: 0.15; }
 .ornament--peek-bl { left: calc(var(--orn) / -2); bottom: calc(var(--orn) / -2); }
 .ornament--peek-tr { right: calc(var(--orn) / -2); top: calc(var(--orn) / -2); }
