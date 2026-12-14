@@ -248,8 +248,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .has-ornament { position: relative; overflow: hidden; }
 .has-ornament > .container { position: relative; }
 .ornament { position: absolute; width: var(--orn, 252px); height: var(--orn, 252px); color: var(--pine-700); pointer-events: none; }
-/* Menempel di tepi kanan, setengahnya terpotong tepi atas seksi */
-.ornament--top-right { top: calc(var(--orn, 252px) / -2); right: 0; }
+/* Di sisi kanan, agak masuk dari tepi; setengahnya terpotong tepi atas seksi. Samar seperti ornamen lain. */
+.ornament--top-right { top: calc(var(--orn, 252px) / -2); right: clamp(16px, 7vw, 140px); opacity: 0.15; }
 /* Lebih besar di layar lebar, saat sisi kanan judul seksi masih kosong */
 @media (min-width: 1400px) { .has-ornament { --orn: 378px; } }
 /* Di HP judul memenuhi lebar layar, jadi ornamen tetap kecil */

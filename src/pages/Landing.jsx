@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import Ornament, { Rosette, StarRing } from '../components/Ornament'
+import { Mandala, Rosette, StarRing } from '../components/Ornament'
 import { PillButton, BadgeChip, Disclaimer } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { api, useResource } from '../lib/api'
@@ -88,7 +88,7 @@ export default function Landing() {
 
       {/* EMPAT BUKTI */}
       <section className="section section--paper has-ornament" id="empat-bukti">
-        <Ornament className="ornament ornament--peek-tr ornament--spin" />
+        <Mandala className="ornament ornament--peek-tr ornament--spin" />
         <div className="container">
           <div className="sechead sechead--center">
             <h2>{tr('Empat bukti untuk', 'Four proofs for')} <b>{tr('setiap jamaah', 'every pilgrim')}</b></h2>
