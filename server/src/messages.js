@@ -39,6 +39,7 @@ const EXACT = {
   'File too large': 'File terlalu besar (maksimal 10 MB)',
   // Pesan validasi khusus
   'Return date must be after departure': 'Tanggal pulang harus setelah tanggal berangkat',
+  'The departure date cannot be in the past': 'Tanggal berangkat tidak boleh sebelum hari ini',
   'Enter a valid WhatsApp number': 'Masukkan nomor WhatsApp yang valid',
   'Add at least one pilgrim': 'Tambahkan minimal satu jamaah',
   'Choose at least one pilgrim': 'Pilih minimal satu jamaah',

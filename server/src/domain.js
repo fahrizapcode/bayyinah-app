@@ -44,9 +44,16 @@ export function groupFromRow(r) {
 export const activeGroupsOf = (db, ppiuId) =>
   db.prepare('SELECT * FROM groups WHERE ppiu_id = ? AND return_date >= ? ORDER BY depart').all(ppiuId, today()).map(groupFromRow)
 
+// Grup dihitung "selesai" bila sudah pulang, punya jamaah, dan semua bukti setiap jamaahnya terverifikasi.
+// Grup kosong atau grup yang pulang dengan bukti belum lengkap tidak menambah riwayat travel.
+const CLEAN_DONE_GROUPS = `SELECT COUNT(*) AS n FROM groups g WHERE g.ppiu_id = ? AND g.return_date < ?
+  AND EXISTS (SELECT 1 FROM pilgrims p WHERE p.group_id = g.id)
+  AND NOT EXISTS (SELECT 1 FROM pilgrims p WHERE p.group_id = g.id
+    AND (SELECT COUNT(*) FROM proofs pr WHERE pr.pilgrim_id = p.id AND pr.status = 'verified') < ?)`
+
 // Statistik publik travel, dihitung dari data grup dan bukti (bukan angka yang diketik)
 function ppiuStats(db, ppiuId) {
-  const groupsDone = db.prepare('SELECT COUNT(*) AS n FROM groups WHERE ppiu_id = ? AND return_date < ?').get(ppiuId, today()).n
+  const groupsDone = db.prepare(CLEAN_DONE_GROUPS).get(ppiuId, today(), PROOF_TYPES.length).n
   const pilgrimsVerified = db.prepare(`SELECT COUNT(*) AS n FROM pilgrims p JOIN groups g ON g.id = p.group_id
     WHERE g.ppiu_id = ? AND (SELECT COUNT(*) FROM proofs pr WHERE pr.pilgrim_id = p.id AND pr.status = 'verified') = ?`).get(ppiuId, PROOF_TYPES.length).n
   return { groupsDone, pilgrimsVerified }
@@ -100,16 +107,15 @@ export const membersOf = (db, groupId, opts) =>
 const BADGE_NOTE = {
   verified: { id: 'Semua grup aktif memenuhi batas waktu bukti', en: 'Every active group meets its proof deadlines' },
   attention: { id: 'Ada bukti yang melewati batas waktu', en: 'Some proof is past its deadline' },
-  new: { id: 'Belum ada grup yang selesai berangkat', en: 'No group has completed a trip yet' },
+  new: { id: 'Belum ada grup yang selesai dengan bukti lengkap', en: 'No group has completed a trip with every proof verified yet' },
 }
 
 // Menghitung ulang lencana dari aturan publik. Lencana "Dicabut" hanya berubah lewat keputusan manual.
 export function recomputeBadge(db, ppiuId) {
   const ppiu = getPpiu(db, ppiuId)
   if (!ppiu || ppiu.badge === 'revoked' || ppiu.status !== 'active') return ppiu?.badge
+  // Tetap dihitung walau tidak ada grup aktif, supaya travel yang grupnya selesai bersih bisa naik
   const groups = activeGroupsOf(db, ppiuId)
-  if (groups.length === 0) return ppiu.badge
-
   let late = false
   for (const g of groups) {
     for (const m of membersOf(db, g.id)) {

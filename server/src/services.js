@@ -154,7 +154,8 @@ export function checkDeadlines(db) {
       }
     }
   }
-  for (const ppiuId of touched) recomputeBadge(db, ppiuId)
+  // Semua travel aktif ikut dihitung ulang, termasuk yang grupnya baru saja pulang
+  for (const { id } of db.prepare("SELECT id FROM ppius WHERE status = 'active'").all()) recomputeBadge(db, id)
   return { warned, ppius: touched.size }
 }
 

@@ -379,3 +379,38 @@ test('a configured but unreachable chain is reported, not a server error, and re
     Object.assign(config.chain, saved)
   }
 })
+
+/* ---------- Aturan lencana: tanggal mundur dan grup selesai ---------- */
+
+test('a new group cannot depart before today', async () => {
+  const { app: a, ppiu } = await freshApp()
+  const group = (depart, ret) => ({
+    name: 'Umrah Uji', depart, return: ret, airline: 'Saudia', hotelMakkah: 'Hotel A', hotelMadinah: 'Hotel B',
+    thresholds: { ticket: 45, hotel: 30 }, members: [{ name: 'Rina Marlina', phone: '081245560912' }],
+  })
+  const past = await request(a).post('/api/ppiu/groups').set('authorization', ppiu).send(group('2026-10-01', '2026-10-10')).expect(400)
+  assert.match(past.body.errorId, /Tanggal berangkat tidak boleh sebelum hari ini/)
+  await request(a).post('/api/ppiu/groups').set('authorization', ppiu).send(group('2026-10-25', '2026-11-03')).expect(201)
+})
+
+test('only a finished group with every proof verified counts, even with no active group left', async () => {
+  const { registerPpiu, reviewRegistration, createGroup } = await import('../src/services.js')
+  const { recomputeBadge, getPpiu } = await import('../src/domain.js')
+  const { db } = createApp({ dbPath: ':memory:' })
+  const { id } = registerPpiu(db, {
+    name: 'Safar Bersih', license: '91288880001', city: 'Bogor', picName: 'Dina', email: 'dina@safar.test', phone: '081233330000', password: 'kata-sandi-d',
+  })
+  reviewRegistration(db, id, true)
+  // Data lama: grup yang sudah pulang (dibuat langsung, tanpa lewat validasi form)
+  const g = createGroup(db, id, {
+    name: 'Umrah September', depart: '2026-09-01', return: '2026-09-10', airline: 'Saudia', hotelMakkah: 'Hotel A', hotelMadinah: 'Hotel B',
+    price: 0, nights: { makkah: 5, madinah: 3 }, thresholds: { ticket: 45, hotel: 30 }, members: [{ name: 'Dodi', phone: '081200001111' }],
+  })
+
+  assert.equal(recomputeBadge(db, id), 'new', 'a finished group with missing proofs does not raise the badge')
+  assert.equal(getPpiu(db, id).groupsDone, 0)
+
+  db.prepare("UPDATE proofs SET status = 'verified' WHERE pilgrim_id IN (SELECT id FROM pilgrims WHERE group_id = ?)").run(g.id)
+  assert.equal(recomputeBadge(db, id), 'verified', 'no active group left, but the clean finished group still counts')
+  assert.equal(getPpiu(db, id).groupsDone, 1)
+})

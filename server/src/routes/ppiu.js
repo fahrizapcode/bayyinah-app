@@ -54,7 +54,9 @@ export default function ppiuRoutes(db) {
       nights: z.object({ makkah: z.number().int().min(1).max(30), madinah: z.number().int().min(1).max(30) }).default({ makkah: 5, madinah: 3 }),
       thresholds: z.object({ ticket: z.number().int().min(10).max(180), hotel: z.number().int().min(10).max(180) }),
       members: z.array(z.object({ name: z.string().min(2), phone: z.string().min(9) })).min(1, 'Add at least one pilgrim'),
-    }).refine((v) => v.return > v.depart, { message: 'Return date must be after departure', path: ['return'] }))
+    })
+      .refine((v) => v.depart >= today(), { message: 'The departure date cannot be in the past', path: ['depart'] })
+      .refine((v) => v.return > v.depart, { message: 'Return date must be after departure', path: ['return'] }))
     res.status(201)
     return createGroup(db, req.user.ppiuId, input)
   }))

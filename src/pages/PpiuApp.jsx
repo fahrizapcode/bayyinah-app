@@ -7,6 +7,12 @@ import { useStore, effectiveStatus, deadlineOf, daysBetween, departLabel } from 
 import { api, useResource } from '../lib/api'
 import { PROOF_LABEL, PROOF_TYPES, TODAY } from '../lib/data'
 
+// Tanggal hari ini di zona waktu perangkat, untuk batas minimal tanggal berangkat
+const localToday = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 function groupStats(g, members) {
   let verified = 0, checking = 0, late = 0, soon = 0
   // Batas terdekat dari bukti yang masih harus diunggah PPIU (belum masuk atau ditolak)
@@ -205,8 +211,8 @@ export function GroupNew() {
           <h2>{tr('Perjalanan', 'Trip')}</h2>
           <label className="field"><span>{tr('Nama grup', 'Group name')}</span><input id="g-name" required placeholder={tr('mis. Umrah Reguler Maret', 'e.g. Regular Umrah March')} value={form.name} onChange={set('name')} /></label>
           <div className="row2">
-            <label className="field"><span>{tr('Tanggal berangkat', 'Departure date')}</span><input id="g-depart" type="date" required value={form.depart} onChange={set('depart')} /></label>
-            <label className="field"><span>{tr('Tanggal pulang', 'Return date')}</span><input id="g-return" type="date" required value={form.ret} onChange={set('ret')} /></label>
+            <label className="field"><span>{tr('Tanggal berangkat', 'Departure date')}</span><input id="g-depart" type="date" required min={localToday()} value={form.depart} onChange={set('depart')} /></label>
+            <label className="field"><span>{tr('Tanggal pulang', 'Return date')}</span><input id="g-return" type="date" required min={form.depart || localToday()} value={form.ret} onChange={set('ret')} /></label>
           </div>
           <div className="row2">
             <label className="field"><span>{tr('Maskapai', 'Airline')}</span><input id="g-airline" required placeholder="Saudia" value={form.airline} onChange={set('airline')} /></label>
