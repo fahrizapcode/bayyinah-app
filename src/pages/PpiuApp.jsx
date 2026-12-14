@@ -115,7 +115,7 @@ function DashboardBody({ ppiu: me, groups: gs }) {
                 const s = groupStats(g, g.members)
                 return (
                   <tr key={g.id}>
-                    <td><Link to={'/mitra/grup/' + g.id} className="strong">{pick(g.name)}</Link><small className="muted block">{g.id} · {g.airline}</small></td>
+                    <td><Link to={'/mitra/grup/' + g.id} className="strong">{pick(g.name)}</Link><small className="muted block">{g.id} · {g.airline}<span className="groupproof"> · {s.verified}/{s.total} {tr('bukti', 'proofs')}</span></small></td>
                     <td data-label={tr('Berangkat', 'Departs')}>{fmtDate(g.depart)}<small className="muted block">{departLabel(g, tr)}</small></td>
                     <td data-label={tr('Jamaah', 'Pilgrims')}>{g.members.length}</td>
                     <td className="cellprogress" data-label={tr('Kelengkapan bukti', 'Proof completeness')}><Progress value={s.verified} total={s.total} tone={s.late ? 'amber' : 'green'} /><small className="muted">{s.verified}/{s.total}</small></td>
