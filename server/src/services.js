@@ -22,6 +22,8 @@ export function recordProofEvent(db, { pilgrimId, groupId, type, status, content
     pilgrim: pseudonymOf(pilgrimId), group: groupId, proof: type, status, content: contentHash, by: byLabel,
     reason: reason ? reason.en : null,
   }, at)
+  // Catatan yang sama persis (mis. unggahan ganda dalam menit yang sama) tidak dimunculkan dua kali di linimasa
+  if (db.prepare('SELECT 1 FROM events WHERE pilgrim_id = ? AND record_hash = ?').get(pilgrimId, hash)) return hash
   db.prepare('INSERT INTO events (pilgrim_id, at, type, status, by_label, reason_json, record_hash) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .run(pilgrimId, at, type, status, byLabel, json.str(reason), hash)
   return hash
