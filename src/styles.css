@@ -239,6 +239,33 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .finder__row .field { flex: 1; }
 .finder .field input { background: var(--paper); border-color: transparent; border-radius: 999px; }
 
+/* ---------- Hero terbelah: teks kiri, ilustrasi jemaah kanan ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hero--split { background: radial-gradient(circle at 70% 20%, #1d4a3f 0%, var(--pine-950) 62%); flex-direction: column; justify-content: center; align-items: stretch; padding: 110px 0 56px; }
+.hero--split .hero__in { align-items: flex-start; text-align: left; }
+.hero__bottom { position: relative; width: 100%; }
+.hero--split h1 { max-width: 11.5em; font-weight: 600; }
+.hero--split .hero__lead { margin: 18px 0 30px; max-width: 30em; }
+.hero__pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(231, 181, 74, 0.14); color: var(--gold); font-size: 12.5px; font-weight: 700; margin-bottom: 20px; }
+.hero__art { position: absolute; top: 0; right: 0; bottom: 0; width: 60%; }
+.hero--split .hero__img { object-position: center 40%; }
+.hero__fade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--pine-950) 0%, rgba(10, 24, 21, 0.75) 22%, rgba(10, 24, 21, 0) 55%), linear-gradient(0deg, rgba(10, 24, 21, 0.85) 0%, rgba(10, 24, 21, 0) 28%), linear-gradient(180deg, rgba(10, 24, 21, 0.6) 0%, rgba(10, 24, 21, 0) 22%); }
+.herocard { width: 100%; max-width: 540px; display: grid; gap: 14px; justify-items: start; padding: 22px; border-radius: var(--r-lg); background: #fbf3df; color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+.herocard .finder { margin: 0; max-width: none; box-shadow: none; padding: 16px; border-radius: var(--r-md); }
+.herocard__chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.herocard__chips li { font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: #fff; color: var(--pine-800); border: 1px solid #efe0b8; }
+
+/* Tiga kartu bukti di atas ilustrasi, dihubungkan garis lengkung */
+.orbit { position: absolute; left: 28%; width: 46%; top: 15%; height: 150px; }
+.orbit__arc { position: absolute; inset: 22px 0 0; width: 100%; height: 100%; overflow: visible; }
+.orbit__arc path { fill: none; stroke: rgba(231, 181, 74, 0.7); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.orbit__card { position: absolute; display: grid; justify-items: center; gap: 4px; width: 76px; padding: 12px 6px 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.94); color: var(--pine-900); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3); }
+.orbit__card small { font-size: 12px; font-weight: 700; }
+.orbit__card i { position: absolute; right: -8px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; border: 2px solid #fff; }
+.orbit__card--0 { left: 0; top: 70px; transform: rotate(-8deg); }
+.orbit__card--1 { left: calc(50% - 38px); top: 0; }
+.orbit__card--2 { right: 0; top: 70px; transform: rotate(8deg); }
+
 /* ---------- Seksi ---------- */
 .section { padding: 88px 0; }
 .section--tight { padding: 48px 0 72px; }
@@ -928,6 +955,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .cta h2 { font-size: 24px; }
   .cta p { font-size: 14px; margin-top: 8px; }
   .hero { padding-top: 104px; }
+  .hero--split { padding: 92px 0 28px; min-height: 0; }
+  .hero--split { justify-content: flex-start; }
+  .hero--split .hero__lead { margin-bottom: 0; }
+  .hero__art { position: relative; order: 2; width: 100%; height: 330px; margin: 14px 0 -70px; }
+  .hero__bottom { order: 3; }
+  .hero__fade { background: linear-gradient(180deg, var(--pine-950) 0%, rgba(10, 24, 21, 0) 30%), linear-gradient(0deg, var(--pine-950) 0%, rgba(10, 24, 21, 0) 40%); }
+  .orbit { left: 16%; width: 68%; top: 8%; height: 120px; }
+  .orbit__card { width: 62px; padding: 9px 4px 6px; border-radius: 12px; }
+  .orbit__card .icon { width: 20px; height: 20px; }
+  .orbit__card--0, .orbit__card--2 { top: 56px; }
+  .orbit__card--1 { left: calc(50% - 31px); }
+  .herocard { position: relative; z-index: 1; padding: 16px; max-width: none; }
   .finder { margin-top: 40px; padding: 16px; }
   .finder__row { flex-direction: column; align-items: stretch; }
   .finder__row .pill { justify-content: center; padding: 0 20px; min-height: 44px; }

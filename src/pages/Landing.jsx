@@ -59,19 +59,24 @@ export default function Landing() {
   return (
     <>
       {/* HERO */}
-      <section className="hero">
-        <img className="hero__img" src="/images/hero.webp" alt="" width="1672" height="940" fetchpriority="high" />
-        <div className="hero__shade" />
-        <div className="container hero__in">
-          <div className="trust">
-            <span className="trust__faces">
-              {['SA', 'AF', 'NH', 'DS'].map((x) => <i key={x}>{x}</i>)}
-            </span>
-            <span>
-              <b><Icon name="shield" size={13} stroke={2.4} /> {tr('Pilot Jawa Barat', 'West Java pilot')}</b>
-              <small>{tr('Gratis untuk jamaah dan keluarga', 'Free for pilgrims and family')}</small>
-            </span>
+      <section className="hero hero--split">
+        {/* Ilustrasi jemaah di kanan; tiga kartu bukti melayang di atasnya */}
+        <div className="hero__art">
+          <img className="hero__img" src="/images/hero-pilgrims.webp" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/hero.webp' }} alt="" width="1600" height="1200" fetchpriority="high" />
+          <div className="hero__fade" />
+          <div className="orbit" aria-hidden="true">
+            <svg className="orbit__arc" viewBox="0 0 400 140" preserveAspectRatio="none"><path d="M10 130 Q200 -40 390 130" /></svg>
+            {[['ticket', tr('Tiket', 'Ticket')], ['makkah', 'Hotel'], ['visa', 'Visa']].map(([t, label], i) => (
+              <span key={t} className={'orbit__card orbit__card--' + i}>
+                <Icon name={PROOF_ICON[t]} size={26} stroke={1.8} />
+                <small>{label}</small>
+                <i><Icon name="check" size={12} stroke={3} /></i>
+              </span>
+            ))}
           </div>
+        </div>
+        <div className="container hero__in">
+          <span className="hero__pill"><Icon name="check" size={13} stroke={2.6} /> {tr('Pilot Jawa Barat · Gratis untuk jamaah', 'West Java pilot · Free for pilgrims')}</span>
           <h1>
             {tr('Pastikan setoran umrah Anda', 'Make sure your umrah payment')}{' '}
             <em>{tr('sudah jadi tiket, hotel, dan visa', 'has become a ticket, hotel, and visa')}</em>
@@ -79,18 +84,24 @@ export default function Landing() {
           <p className="hero__lead">
             {tr('Bayyinah mengecek bukti pemesanan setiap jamaah langsung ke maskapai dan Nusuk, lalu menunjukkannya kepada Anda.', "Bayyinah checks each pilgrim's booking proof directly with the airline and Nusuk, then shows it to you.")}
           </p>
-          <PillButton to="/cek">{tr('Cek status saya', 'Check my status')}</PillButton>
-
-          <form className="finder" onSubmit={submit} role="search">
-            <p className="finder__title"><Icon name="shield" size={16} /> {tr('Cek lencana travel', 'Check an agency badge')}</p>
-            <div className="finder__row">
-              <label className="field field--grow">
-                <span>{tr('Nama travel atau nomor izin PPIU', 'Agency name or license number')}</span>
-                <input id="hero-ppiu" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('contoh: Al-Hijrah Wisata', 'e.g. Al-Hijrah Wisata')} />
-              </label>
-              <PillButton type="submit" icon="search">{tr('Cari', 'Search')}</PillButton>
-            </div>
-          </form>
+        </div>
+        <div className="container hero__bottom">
+          <div className="herocard">
+            <PillButton to="/cek" variant="dark">{tr('Cek status saya', 'Check my status')}</PillButton>
+            <form className="finder" onSubmit={submit} role="search">
+              <p className="finder__title"><Icon name="shield" size={16} /> {tr('Cek lencana travel', 'Check an agency badge')}</p>
+              <div className="finder__row">
+                <label className="field field--grow">
+                  <span className="sr-only">{tr('Nama travel atau nomor izin PPIU', 'Agency name or license number')}</span>
+                  <input id="hero-ppiu" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Nama travel atau nomor izin PPIU', 'Agency name or license number')} />
+                </label>
+                <PillButton type="submit" icon="search">{tr('Cari', 'Search')}</PillButton>
+              </div>
+            </form>
+            <ul className="herocard__chips">
+              {PROOF_TYPES.map((t) => <li key={t}>{pick(PROOF_LABEL[t])}</li>)}
+            </ul>
+          </div>
         </div>
       </section>
 
