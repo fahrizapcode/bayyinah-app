@@ -180,8 +180,7 @@ export default function Landing() {
 
       {/* CARA KERJA */}
       <section className="section section--paper has-ornament" id="cara-kerja">
-        <Rosette className="ornament ornament--tr" />
-        <Rosette className="ornament ornament--bl" />
+        <Rosette className="ornament ornament--top-right" />
         <div className="container">
           <div className="sechead">
             <h2>{tr('Cara kerja', 'How it')} <b>{tr('verifikasi', 'works')}</b></h2>
