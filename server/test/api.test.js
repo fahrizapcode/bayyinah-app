@@ -486,3 +486,23 @@ test('verifier revokes a badge with a reason; it stays revoked and is queued for
   const again = await request(a).post(`/api/verifier/ppius/${id}/revoke`).set('authorization', verifier).send({ reason: 'no_booking' }).expect(409)
   assert.equal(again.body.errorId, 'Lencana travel ini sudah dicabut')
 })
+
+test('batch overview shows the automatic anchoring schedule', async () => {
+  const { app: a, db, verifier } = await freshApp()
+  const { startAutoAnchor } = await import('../src/anchor.js')
+  const before = await request(a).get('/api/verifier/batches').set('authorization', verifier).expect(200)
+  assert.ok('auto' in before.body)
+  const quiet = { warn() {}, error() {}, info() {}, log() {} }
+  const realSetInterval = global.setInterval
+  global.setInterval = () => 0 // jangan biarkan timer menahan proses tes
+  try {
+    await startAutoAnchor(db, 60, quiet)
+  } finally {
+    global.setInterval = realSetInterval
+  }
+  const res = await request(a).get('/api/verifier/batches').set('authorization', verifier).expect(200)
+  assert.equal(res.body.auto.everyMinutes, 60)
+  const gap = Date.parse(res.body.auto.nextRunAt) - Date.parse(res.body.auto.lastRunAt)
+  assert.ok(Math.abs(gap - 60 * 60_000) < 1000)
+  assert.equal(res.body.pending, 0, 'the first automatic run anchored the pending records')
+})

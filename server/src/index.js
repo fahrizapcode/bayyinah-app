@@ -1,6 +1,6 @@
 import { createApp } from './app.js'
 import { config } from './config.js'
-import { anchorPending } from './anchor.js'
+import { startAutoAnchor } from './anchor.js'
 import { formatEther } from 'ethers'
 import { anchorerStatus, chainInfo, privyConfigProblem } from './chain.js'
 import { checkDeadlines, createStaffUser } from './services.js'
@@ -51,6 +51,5 @@ app.listen(config.port, async () => {
   setInterval(deadlines, config.deadlineCheckMinutes * 60_000)
 
   // Tulis catatan tertunda saat start, lalu berkala (default tiap 60 menit)
-  await anchorPending(db).catch((err) => console.error('[anchor]', err))
-  setInterval(() => anchorPending(db).catch((err) => console.error('[anchor]', err)), config.anchorIntervalMinutes * 60_000)
+  await startAutoAnchor(db, config.anchorIntervalMinutes)
 })

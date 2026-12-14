@@ -132,6 +132,9 @@ export default function Verifier() {
   }
 
   const openReports = (reportRes.data || []).filter((r) => r.status === 'open')
+  // Jadwal tulis batch otomatis dari server (jam ditampilkan di zona waktu perangkat)
+  const auto = batchRes.data?.auto
+  const clock = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
   const anchorNow = async () => {
     const { chain, pending } = batchRes.data
@@ -175,7 +178,7 @@ export default function Verifier() {
         <div className={queue.some((q) => ageHours(q) > 48) ? 'kpi--warn' : ''}><span>{tr('Lewat 48 jam', 'Over 48 hours')}</span><b>{queue.filter((q) => ageHours(q) > 48).length}</b><small>{tr('perlu diprioritaskan', 'prioritise these')}</small></div>
         <div><span>{tr('Keputusan terakhir', 'Recent decisions')}</span><b>{audit.length}</b><small>{audit.filter((a) => a.status === 'rejected').length} {tr('ditolak', 'rejected')}</small></div>
         <div className={openReports.length ? 'kpi--warn' : ''}><span>{tr('Laporan jamaah', 'Pilgrim reports')}</span><b>{openReports.length}</b><small>{tr('belum ditangani', 'not handled yet')}</small></div>
-        <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.mode === 'unreachable' ? tr('chain tidak terhubung', 'chain unreachable') : batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
+        <div><span>{tr('Catatan menunggu batch', 'Records awaiting batch')}</span><b>{batchRes.data?.pending ?? '—'}</b><small>{batchRes.data?.chain.mode === 'unreachable' ? tr('chain tidak terhubung', 'chain unreachable') : auto?.nextRunAt ? tr(`otomatis pukul ${clock(auto.nextRunAt)}`, `auto at ${clock(auto.nextRunAt)}`) : batchRes.data?.chain.network || tr('mode lokal', 'local mode')}</small></div>
       </div>
 
       {regRes.data?.length > 0 && (
@@ -374,6 +377,7 @@ export default function Verifier() {
                     ? tr(`Node blockchain di RPC_URL tidak menjawab (${batchRes.data.chain.error}). Catatan baru menunggu dan ditulis begitu node aktif lagi. Untuk Hardhat lokal, jalankan node dan deploy kontraknya dulu.`, `The blockchain node at RPC_URL is not answering (${batchRes.data.chain.error}). New records wait and are written once it is back. For local Hardhat, start the node and deploy the contract first.`)
                     : tr('Mode lokal: batch dibuat dan bisa dicek, tapi belum dikirim ke blockchain. Isi RPC_URL, ANCHOR_PRIVATE_KEY, dan REGISTRY_ADDRESS di server/.env untuk mengaktifkan.', 'Local mode: batches are built and verifiable but not sent to the blockchain. Set RPC_URL, ANCHOR_PRIVATE_KEY, and REGISTRY_ADDRESS in server/.env to enable it.')}
                 </p>
+                {auto?.everyMinutes && <AutoAnchorChip auto={auto} onDue={batchRes.reload} />}
               </div>
               <button className="btn btn--outline" onClick={anchorNow} disabled={busy || !batchRes.data?.pending}><Icon name="layers" size={16} />{tr('Tulis batch sekarang', 'Write batch now')}</button>
             </div>
@@ -603,5 +607,45 @@ function DangerZone({ confirm, onRevoked }) {
         </div>
       </form>
     </section>
+  )
+}
+
+// Tanda jadwal anchor otomatis; tanda tanya menampilkan sisa waktu ke penulisan berikutnya
+// (hover, fokus, atau klik). Bukan hitung mundur berdetak: sisa waktu dihitung saat info dibuka.
+function AutoAnchorChip({ auto, onDue }) {
+  const { tr } = useLang()
+  const [open, setOpen] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const [now, setNow] = useState(Date.now())
+  const show = () => { setNow(Date.now()); setOpen(true) }
+  const left = auto.nextRunAt ? Math.max(0, Math.ceil((Date.parse(auto.nextRunAt) - now) / 60_000)) : null
+  // Jadwal di layar sudah lewat: ambil jadwal baru dari server
+  useEffect(() => { if (open && left === 0) onDue() }, [open, left, onDue])
+  useEffect(() => {
+    if (!pinned) return
+    const close = (e) => { if (!e.target.closest?.('.autochip')) { setPinned(false); setOpen(false) } }
+    const esc = (e) => { if (e.key === 'Escape') { setPinned(false); setOpen(false) } }
+    document.addEventListener('mousedown', close)
+    window.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', close); window.removeEventListener('keydown', esc) }
+  }, [pinned])
+  const every = auto.everyMinutes % 60 === 0
+    ? tr(`${auto.everyMinutes / 60} jam`, `${auto.everyMinutes / 60} hour${auto.everyMinutes === 60 ? '' : 's'}`)
+    : tr(`${auto.everyMinutes} menit`, `${auto.everyMinutes} minutes`)
+  const span = (m) => (m >= 60 ? tr(`${Math.floor(m / 60)} jam ${m % 60} menit`, `${Math.floor(m / 60)} h ${m % 60} min`) : tr(`${m} menit`, `${m} minutes`))
+  return (
+    <span className="autochip" onMouseEnter={show} onMouseLeave={() => !pinned && setOpen(false)}>
+      <span className="autochip__label"><Icon name="clock" size={14} />{tr(`Anchor otomatis setiap ${every}`, `Auto-anchor every ${every}`)}</span>
+      <button type="button" className="autochip__help" aria-label={tr('Kapan anchor otomatis berikutnya?', 'When is the next auto-anchor?')} aria-expanded={open} aria-describedby={open ? 'autochip-tip' : undefined}
+        onClick={() => { setPinned((p) => !p); if (pinned) setOpen(false); else show() }} onFocus={show} onBlur={() => !pinned && setOpen(false)}>?</button>
+      {open && (
+        <span id="autochip-tip" role="tooltip" className="autochip__tip">
+          {left == null ? tr('Jadwal berikutnya belum tersedia', 'Next run not scheduled yet')
+            : left === 0 ? tr('Anchoring otomatis sedang berjalan', 'Auto-anchoring is running now')
+            : tr(`Anchoring otomatis ${span(left)} lagi`, `Auto-anchoring in ${span(left)}`)}
+          {auto.lastRunAt && <small>{tr('Terakhir', 'Last')} {new Date(auto.lastRunAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}. {tr('Jam tanpa catatan baru tidak membuat transaksi.', 'Hours with no new records send no transaction.')}</small>}
+        </span>
+      )}
+    </span>
   )
 }

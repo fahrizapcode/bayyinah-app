@@ -570,6 +570,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .dangerzone__form { grid-template-columns: 1fr; }
   .dangerzone__actions .btn { width: 100%; justify-content: center; }
 }
+.autochip { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; }
+.autochip__label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-size: 12.5px; font-weight: 700; }
+.autochip__help { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.autochip__help:hover, .autochip__help[aria-expanded="true"] { color: var(--ink); border-color: #cbd3cd; }
+.autochip__tip { position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: max-content; max-width: min(280px, 80vw); display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-sm); }
+.autochip__tip small { font-weight: 400; color: rgba(255, 255, 255, 0.72); font-size: 12px; }
 .pendingpreview { display: grid; gap: 10px; }
 .pendingpreview__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; background: var(--paper); border-radius: var(--r-sm); font-size: 14px; }
 .pendinglist { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
