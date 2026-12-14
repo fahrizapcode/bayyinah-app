@@ -245,16 +245,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .sechead p { color: var(--muted); font-size: 16px; }
 .sechead--center { margin-inline: auto; text-align: center; }
 /* Ornamen bintang delapan: pusatnya di sudut seksi, jadi yang terlihat hanya seperempat.
-   Setengah ukurannya tidak boleh melebihi padding seksi (88px, di HP 64px) supaya tidak kena teks. */
+   Ukurannya dijaga supaya tidak menyentuh teks langkah di dekat sudut. */
 .has-ornament { position: relative; overflow: hidden; }
 .has-ornament > .container { position: relative; }
 .ornament { position: absolute; width: var(--orn, 168px); height: var(--orn, 168px); color: var(--pine-700); pointer-events: none; }
 .ornament--tr { top: calc(var(--orn, 168px) / -2); right: calc(var(--orn, 168px) / -2); }
 .ornament--bl { bottom: calc(var(--orn, 168px) / -2); left: calc(var(--orn, 168px) / -2); }
+/* Ukuran 1,5x hanya kalau margin kiri cukup lebar; di layar lebih sempit teks langkah ada di dekat sudut */
+@media (min-width: 1400px) { .has-ornament { --orn: 252px; } }
 @media (max-width: 640px) { .has-ornament { --orn: 120px; } }
-/* Hampir utuh di pojok kiri bawah, hanya sekitar 10% yang terpotong tepi kiri dan bawah.
+/* Hampir utuh di pojok kiri bawah, hanya sekitar 15% yang terpotong tepi kiri dan bawah.
    Kartu bukti yang putih menutupi bagian yang kena konten. */
-.ornament--peek-bl { --orn: 680px; left: calc(var(--orn) * -0.1); bottom: calc(var(--orn) * -0.1); }
+.ornament--peek-bl { --orn: 680px; left: calc(var(--orn) * -0.15); bottom: calc(var(--orn) * -0.15); }
 @media (max-width: 640px) { .ornament--peek-bl { --orn: 440px; } }
 /* Berputar pelan; aturan prefers-reduced-motion di atas menghentikannya */
 .ornament--spin { animation: ornament-spin 90s linear infinite; }
