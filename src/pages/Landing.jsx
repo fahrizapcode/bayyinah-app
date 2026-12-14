@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
+import Ornament from '../components/Ornament'
 import { PillButton, BadgeChip, Disclaimer } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { api, useResource } from '../lib/api'
@@ -178,7 +179,8 @@ export default function Landing() {
 
       {/* CARA KERJA */}
       <section className="section section--paper" id="cara-kerja">
-        <div className="container">
+        <div className="container has-ornament">
+          <Ornament className="ornament ornament--cara-kerja" />
           <div className="sechead">
             <h2>{tr('Cara kerja', 'How it')} <b>{tr('verifikasi', 'works')}</b></h2>
             <p>{tr('Bukti yang tidak cocok dikembalikan ke PPIU untuk diperbaiki. Setiap keputusan verifikator tercatat dan bisa dicek keasliannya.', 'Proof that does not match goes back to the agency to fix. Every verifier decision is recorded and can be checked for authenticity.')}</p>
