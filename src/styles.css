@@ -254,9 +254,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 /* Ukuran 1,5x hanya kalau margin kiri cukup lebar; di layar lebih sempit teks langkah ada di dekat sudut */
 @media (min-width: 1400px) { .has-ornament { --orn: 252px; } }
 @media (max-width: 640px) { .has-ornament { --orn: 120px; } }
-/* Seperempat besar di pojok kiri bawah, samar (15%) supaya tidak mengganggu teks di atasnya */
-.ornament--peek-bl { --orn: 680px; left: calc(var(--orn) / -2); bottom: calc(var(--orn) / -2); opacity: 0.15; }
-@media (max-width: 640px) { .ornament--peek-bl { --orn: 440px; } }
+/* Seperempat besar di pojok bawah (Empat bukti kiri, Lencana kanan), samar (15%) supaya tidak mengganggu teks di atasnya */
+.ornament--peek-bl, .ornament--peek-br { --orn: 1020px; bottom: calc(var(--orn) / -2); opacity: 0.15; }
+.ornament--peek-bl { left: calc(var(--orn) / -2); }
+.ornament--peek-br { right: calc(var(--orn) / -2); }
+@media (max-width: 640px) { .ornament--peek-bl, .ornament--peek-br { --orn: 660px; } }
 /* Berputar pelan; aturan prefers-reduced-motion di atas menghentikannya */
 .ornament--spin { animation: ornament-spin 90s linear infinite; }
 @keyframes ornament-spin { to { transform: rotate(360deg); } }

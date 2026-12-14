@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 // Ornamen bintang delapan (girih), dijiplak dari ilustrasi tim. Warnanya ikut currentColor.
 export default function Ornament({ className = '' }) {
   return (
@@ -14,6 +16,51 @@ export function Rosette({ className = '' }) {
       <g fill="none" stroke="currentColor" strokeWidth="11">
         <rect x="-100" y="-100" width="200" height="200" /><rect x="-100" y="-100" width="200" height="200" transform="rotate(45)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(0)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(45)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(90)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(135)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(180)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(225)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(270)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(315)" />
       </g>
+    </svg>
+  )
+}
+
+// Titik-titik bintang n sudut: ujung di jari-jari R, lekuk di jari-jari r
+function starPoints(n, R, r, rot = 0) {
+  const pts = []
+  for (let i = 0; i < 2 * n; i++) {
+    const rad = i % 2 ? r : R
+    const t = (Math.PI * i) / n + rot - Math.PI / 2
+    pts.push(`${(rad * Math.cos(t)).toFixed(2)},${(rad * Math.sin(t)).toFixed(2)}`)
+  }
+  return pts.join(' ')
+}
+// Bintang delapan dari dua persegi: lekuknya di R * cos45 / cos22,5
+const octa = (R) => starPoints(8, R, R * 0.7654)
+
+const STAR16 = {
+  outer: starPoints(16, 100, 70),
+  line1: starPoints(16, 86, 58),
+  line2: starPoints(16, 93, 64),
+  hole: octa(60),
+  ring: octa(45),
+  ringHole: octa(33),
+  core: starPoints(8, 19, 14, Math.PI / 8),
+}
+
+// Bintang enam belas sudut dengan bintang delapan di tengah, dari aset ornamen yang dipilih tim.
+export function Star16({ className = '' }) {
+  const id = `star16-${useId().replace(/:/g, '')}`
+  return (
+    <svg className={className} viewBox="-101 -101 202 202" aria-hidden="true" focusable="false">
+      <defs>
+        <mask id={id}>
+          <polygon points={STAR16.outer} fill="#fff" />
+          <polygon points={STAR16.line1} fill="none" stroke="#000" strokeWidth="3" />
+          <polygon points={STAR16.line2} fill="none" stroke="#000" strokeWidth="1.6" />
+          <polygon points={STAR16.hole} fill="#000" />
+          <polygon points={STAR16.ring} fill="#fff" />
+          <polygon points={STAR16.ringHole} fill="#000" />
+          <polygon points={STAR16.core} fill="#fff" />
+          <circle r="7" fill="#000" />
+        </mask>
+      </defs>
+      <rect x="-101" y="-101" width="202" height="202" fill="currentColor" mask={`url(#${id})`} />
     </svg>
   )
 }
