@@ -26,7 +26,10 @@ export default function Verifier() {
 
   const queue = queueRes.data || []
   const audit = auditRes.data || []
-  const items = queue.filter((q) => filter === 'all' || q.type === filter)
+  // Filter hanya untuk jenis bukti yang ada di antrean; filter yang jenisnya sudah habis kembali ke "Semua"
+  const queuedTypes = PROOF_TYPES.filter((t) => queue.some((q) => q.type === t))
+  const activeFilter = filter !== 'all' && !queuedTypes.includes(filter) ? 'all' : filter
+  const items = queue.filter((q) => activeFilter === 'all' || q.type === activeFilter)
   const keyOf = (q) => q.pilgrim.id + ':' + q.type
   const sel = items.find((q) => keyOf(q) === selKey) || items[0]
   const ageHours = (q) => Math.max(1, Math.round((Date.now() - new Date(q.proof.uploadedAt)) / 3600000))
@@ -237,10 +240,12 @@ export default function Verifier() {
         </section>
       )}
 
-      <div className="chips">
-        <button className={filter === 'all' ? 'is-on' : ''} onClick={() => setFilter('all')}>{tr('Semua', 'All')}</button>
-        {PROOF_TYPES.map((t) => <button key={t} className={filter === t ? 'is-on' : ''} onClick={() => setFilter(t)}>{pick(PROOF_LABEL[t])}</button>)}
-      </div>
+      {queuedTypes.length > 0 && (
+        <div className="chips">
+          <button className={activeFilter === 'all' ? 'is-on' : ''} onClick={() => setFilter('all')}>{tr('Semua', 'All')} ({queue.length})</button>
+          {queuedTypes.map((t) => <button key={t} className={activeFilter === t ? 'is-on' : ''} onClick={() => setFilter(t)}>{pick(PROOF_LABEL[t])} ({queue.filter((q) => q.type === t).length})</button>)}
+        </div>
+      )}
 
       <LoadState res={queueRes}>
         <div className="console">
