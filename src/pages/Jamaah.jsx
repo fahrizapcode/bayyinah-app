@@ -255,7 +255,7 @@ function StatusView({ data, onChange, editable }) {
           ) : verified === 4 ? (
             <>
               <h2>{tr('Semua bukti sudah dicek', 'All proofs have been checked')}</h2>
-              <p>{tr('Tiket, kedua hotel, dan visa Anda ada di sumber aslinya. Kami tetap mengecek ulang sampai H-1.', 'Your ticket, both hotels, and visa exist at their sources. We keep rechecking until D-1.')}</p>
+              <p>{tr('Tiket, kedua hotel, dan visa Anda sudah dicocokkan ke sumber aslinya oleh verifikator.', 'Your ticket, both hotels, and visa have been matched at their sources by a verifier.')}</p>
             </>
           ) : (
             <>

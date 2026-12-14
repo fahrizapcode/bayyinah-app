@@ -250,7 +250,7 @@ export function GroupNew() {
             <label className="field"><span>{tr('Hotel', 'Hotels')} (H-)</span><input id="g-th-hotel" type="number" min="10" max="180" value={form.hotel} onChange={set('hotel')} /></label>
             <label className="field"><span>Visa (H-)</span><input id="g-th-visa" value="10" disabled /></label>
           </div>
-          <p className="muted small"><Icon name="alert" size={14} /> {tr('Batas visa mengikuti peringatan Kemenag H-10 dan tidak bisa diubah.', 'The visa deadline follows the ministry D-10 warning and cannot be changed.')}</p>
+          <p className="muted small"><Icon name="alert" size={14} /> {tr('Batas visa mengikuti peringatan Kemenhaj H-10 dan tidak bisa diubah.', 'The visa deadline follows the ministry D-10 warning and cannot be changed.')}</p>
 
           <h2 className="mt">{tr('Daftar jamaah', 'Pilgrim list')}</h2>
           <p className="muted small">{tr('Nama sesuai paspor. Setiap jamaah menerima tautan status lewat WhatsApp.', 'Names as in passport. Each pilgrim gets a status link on WhatsApp.')}</p>

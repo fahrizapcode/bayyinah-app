@@ -21,7 +21,7 @@ export default function Landing() {
     ticket: { tone: 'sky', due: 'H-60', note: tr('Dicocokkan ke situs maskapai', 'Matched on the airline website') },
     makkah: { tone: 'sand', due: 'H-45', note: tr('Dipindai dari QR Nusuk Masar', 'Scanned from Nusuk Masar QR') },
     madinah: { tone: 'green', due: 'H-45', note: tr('Dipindai dari QR Nusuk Masar', 'Scanned from Nusuk Masar QR') },
-    visa: { tone: 'night', due: 'H-10', note: tr('Batas peringatan Kemenag', 'Ministry warning threshold') },
+    visa: { tone: 'night', due: 'H-10', note: tr('Batas peringatan Kemenhaj', 'Ministry warning threshold') },
   }
 
   // Perbandingan per masalah: keadaan sekarang vs dengan Bayyinah
@@ -50,7 +50,7 @@ export default function Landing() {
     { t: tr('PPIU mendaftar', 'Agency registers'), d: tr('Nomor izin dicocokkan ke daftar resmi Kemenhaj.', 'License number is matched with the official ministry list.') },
     { t: tr('Grup dibuat', 'Group is created'), d: tr('Tanggal berangkat, maskapai, hotel, dan daftar jamaah.', 'Departure date, airline, hotels, and pilgrim list.') },
     { t: tr('Bukti diunggah', 'Proof is uploaded'), d: tr('Kode booking, kontrak hotel Nusuk, dan nomor visa.', 'Booking code, Nusuk hotel contract, and visa number.') },
-    { t: tr('Dicek ke sumber', 'Checked at source'), d: tr('Verifikator mencocokkan dalam 48 jam, lalu dicek ulang sampai H-1.', 'Verifiers match it within 48 hours, then recheck until D-1.') },
+    { t: tr('Dicek ke sumber', 'Checked at source'), d: tr('Verifikator mencocokkan dalam 48 jam, lalu hasilnya dicatat ke blockchain.', 'Verifiers match it within 48 hours, then the result is recorded on-chain.') },
     { t: tr('Jamaah melihat', 'Pilgrims see it'), d: tr('Status masuk ke halaman jamaah dan WhatsApp keluarga.', "Status appears on the pilgrim page and the family's WhatsApp.") },
   ]
 
@@ -104,7 +104,7 @@ export default function Landing() {
                   <p>{pick(PROOF_SOURCE[t])}</p>
                   <ul className="ticks">
                     <li>{proofCards[t].note}</li>
-                    <li>{tr('Dicek ulang sampai H-1', 'Rechecked until D-1')}</li>
+                    <li>{tr('Dicatat ke blockchain setelah dicek', 'Recorded on-chain once checked')}</li>
                   </ul>
                 </div>
                 <div className="proofcard__foot">
@@ -181,7 +181,7 @@ export default function Landing() {
         <div className="container">
           <div className="sechead">
             <h2>{tr('Cara kerja', 'How it')} <b>{tr('verifikasi', 'works')}</b></h2>
-            <p>{tr('Bukti yang tidak cocok dikembalikan ke PPIU untuk diperbaiki. Bukti yang sudah lolos tetap dicek ulang berkala, karena pemesanan bisa dibatalkan.', 'Proof that does not match goes back to the agency to fix. Proof that passes is still rechecked regularly, because bookings can be cancelled.')}</p>
+            <p>{tr('Bukti yang tidak cocok dikembalikan ke PPIU untuk diperbaiki. Setiap keputusan verifikator tercatat dan bisa dicek keasliannya.', 'Proof that does not match goes back to the agency to fix. Every verifier decision is recorded and can be checked for authenticity.')}</p>
           </div>
           <ol className="steps">
             {steps.map((s, i) => (
