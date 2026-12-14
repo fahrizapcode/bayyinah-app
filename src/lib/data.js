@@ -36,10 +36,10 @@ export const BADGE_LABEL = {
 }
 
 export const BADGE_RULE = {
-  verified: { id: 'Semua grup aktif punya bukti lengkap sesuai batas waktu.', en: 'Every active group has complete proof within its deadlines.' },
+  verified: { id: 'Sudah ada grup dengan semua bukti terverifikasi, dan tidak ada bukti yang terlambat.', en: 'At least one group has every proof verified, and no proof is overdue.' },
   attention: { id: 'Ada bukti yang melewati batas waktu di salah satu grup.', en: 'At least one group has proof past its deadline.' },
   revoked: { id: 'Bukti terbukti palsu, atau grup gagal berangkat karena pemesanan tidak ada.', en: 'Proof was found to be fake, or a group failed to depart because nothing was booked.' },
-  new: { id: 'Travel baru, belum ada grup yang selesai berangkat.', en: 'New agency, no group has completed a trip yet.' },
+  new: { id: 'Travel baru, belum ada grup dengan semua bukti terverifikasi.', en: 'New agency, no group has every proof verified yet.' },
 }
 
 export const REJECT_REASONS = [

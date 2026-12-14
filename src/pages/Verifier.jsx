@@ -277,7 +277,7 @@ export default function Verifier() {
               </div>
 
               <h3 className="subhead">{tr('Cocokkan data', 'Match the data')}</h3>
-              <table className="compare">
+              <table className="matchtable">
                 <thead><tr><th /><th>{tr('Dari PPIU', 'From agency')}</th><th>{tr('Di sumber', 'At source')}</th><th /></tr></thead>
                 <tbody>
                   {compareRows(sel, tr, pick, fmtDate).map((r) => (

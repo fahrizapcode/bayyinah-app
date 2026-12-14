@@ -425,3 +425,44 @@ test('verifier can preview exactly which records the next batch will hold', asyn
   if (badge) assert.ok(badge.ppiuName, 'badge records name the agency')
   await request(a).get('/api/verifier/batches/pending').expect(401)
 })
+
+test('a group with every proof verified makes the agency verified before it departs', async () => {
+  const { registerPpiu, reviewRegistration, createGroup } = await import('../src/services.js')
+  const { recomputeBadge, getPpiu } = await import('../src/domain.js')
+  const { db } = createApp({ dbPath: ':memory:' })
+  const { id } = registerPpiu(db, {
+    name: 'Safar Awal', license: '91288880002', city: 'Depok', picName: 'Eka', email: 'eka@safar.test', phone: '081233330001', password: 'kata-sandi-e',
+  })
+  reviewRegistration(db, id, true)
+  const g = createGroup(db, id, {
+    name: 'Umrah Mei', depart: '2027-05-01', return: '2027-05-10', airline: 'Saudia', hotelMakkah: 'Hotel A', hotelMadinah: 'Hotel B',
+    price: 0, nights: { makkah: 5, madinah: 3 }, thresholds: { ticket: 45, hotel: 30 }, members: [{ name: 'Eko', phone: '081200002222' }],
+  })
+  assert.equal(getPpiu(db, id).badge, 'new', 'proofs still missing')
+  db.prepare("UPDATE proofs SET status = 'verified' WHERE pilgrim_id IN (SELECT id FROM pilgrims WHERE group_id = ?)").run(g.id)
+  assert.equal(recomputeBadge(db, id), 'verified', 'no need to wait for departure or return')
+})
+
+test('creating a group that is already past a proof deadline lowers the badge at once', async () => {
+  const { registerPpiu, reviewRegistration, createGroup } = await import('../src/services.js')
+  const { getPpiu } = await import('../src/domain.js')
+  const { localDate } = await import('../src/config.js')
+  const { db } = createApp({ dbPath: ':memory:' })
+  const { id } = registerPpiu(db, {
+    name: 'Safar Mepet', license: '91288880003', city: 'Bekasi', picName: 'Fia', email: 'fia@safar.test', phone: '081233330002', password: 'kata-sandi-f',
+  })
+  reviewRegistration(db, id, true)
+  const depart = localDate(new Date(Date.now() + 7 * 864e5))
+  const ret = localDate(new Date(Date.now() + 16 * 864e5))
+  createGroup(db, id, {
+    name: 'Umrah Dekat', depart, return: ret, airline: 'Saudia', hotelMakkah: 'Hotel A', hotelMadinah: 'Hotel B',
+    price: 0, nights: { makkah: 5, madinah: 3 }, thresholds: { ticket: 60, hotel: 45 }, members: [{ name: 'Fajar', phone: '081200003333' }],
+  })
+  assert.equal(getPpiu(db, id).badge, 'attention')
+})
+
+test('timestamps follow Jakarta time, not the server clock', async () => {
+  const { localDate } = await import('../src/config.js')
+  // 20:00 UTC is already the next day in WIB
+  assert.equal(localDate(new Date('2026-12-14T20:00:00Z')), '2026-12-15')
+})
