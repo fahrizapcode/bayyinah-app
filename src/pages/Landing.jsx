@@ -68,7 +68,6 @@ export default function Landing() {
               {['SA', 'AF', 'NH', 'DS'].map((x) => <i key={x}>{x}</i>)}
             </span>
             <span>
-              <b><Icon name="shield" size={13} stroke={2.4} /> {tr('Pilot Jawa Barat', 'West Java pilot')}</b>
               <small>{tr('Gratis untuk jamaah dan keluarga', 'Free for pilgrims and family')}</small>
             </span>
           </div>
