@@ -317,7 +317,7 @@ export function GroupDetail() {
               <div>
                 <b>{pick(PROOF_LABEL[t])}</b>
                 <small>H-{g.thresholds[t]} · {fmtDate(dl)}</small>
-                <small>{done}/{members.length} {tr('terverifikasi', 'verified')}</small>
+                <small>{done}/{members.length} {tr('terverifikasi', 'verified')}{d < 0 && done < members.length && !g.completed ? ` · ${tr('lewat batas waktu', 'past the deadline')}` : ''}</small>
               </div>
               {!g.completed && <button className="iconbtn" disabled={done === members.length} aria-label={tr('Unggah', 'Upload')} title={done === members.length ? tr('Semua sudah terverifikasi', 'All verified') : undefined} onClick={() => setUpload({ pilgrimIds: members.map((m) => m.id), type: t })}><Icon name="upload" size={16} /></button>}
             </div>
@@ -494,7 +494,7 @@ function UploadModal({ group, members, init, onClose, onDone }) {
             <input id="up-file" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files[0] || null); setError('') }} />
             <Icon name="qr" size={28} />
             <b>{file ? file.name : tr('Pilih kontrak hotel dari Nusuk Masar', 'Choose the hotel contract from Nusuk Masar')}</b>
-            <small>{tr('PDF atau foto dengan QR terlihat jelas, maksimal 10 MB. Kami memindai QR dan mencocokkan nama hotel, tanggal, dan jumlah kamar.', 'PDF or photo with a clearly visible QR, up to 10 MB. We scan it and match hotel name, dates, and room count.')}</small>
+            <small>{tr('PDF atau foto dengan QR terlihat jelas, maksimal 10 MB. Verifikator memindai QR-nya dan mencocokkan nama hotel, tanggal, dan jumlah kamar.', 'PDF or photo with a clearly visible QR, up to 10 MB. A verifier scans it and matches hotel name, dates, and room count.')}</small>
           </label>
         )}
         {type === 'visa' && (

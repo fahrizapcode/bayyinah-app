@@ -84,7 +84,7 @@ export function pilgrimFromRow(db, r, { fullPhone = false } = {}) {
       verifier: p.verifier, hash: p.record_hash, reason: json.parse(p.reason_json), fileName: p.file_name,
     }
   }
-  const events = db.prepare('SELECT * FROM events WHERE pilgrim_id = ? ORDER BY at, id').all(r.id).map((e) => ({
+  const events = db.prepare('SELECT * FROM events WHERE id IN (SELECT MIN(id) FROM events WHERE pilgrim_id = ? GROUP BY record_hash) ORDER BY at, id').all(r.id).map((e) => ({
     at: e.at, type: e.type, status: e.status, by: e.by_label, reason: json.parse(e.reason_json), hash: e.record_hash,
   }))
   const family = db.prepare('SELECT * FROM family WHERE pilgrim_id = ? ORDER BY id').all(r.id).map((f) => ({

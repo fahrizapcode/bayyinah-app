@@ -151,7 +151,7 @@ export function JamaahOtp() {
               <button type="button" onClick={() => setDigits(otpInfo.demoCode.split(''))}><b>{otpInfo.demoCode}</b> {tr('isi otomatis', 'autofill')}</button>
             </div>
           )}
-          <button type="button" className="linkbtn" onClick={send}>{tr('Kirim ulang kode', 'Resend code')}</button>
+          <button type="button" className="linkbtn linkbtn--tap" onClick={send}>{tr('Kirim ulang kode', 'Resend code')}</button>
         </div>
       </div>
     </div>
