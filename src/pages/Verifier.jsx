@@ -591,7 +591,7 @@ function DangerZone({ confirm, onRevoked }) {
       <div className="panel__head">
         <h2 id="danger-title">{tr('Cabut lencana travel', 'Revoke an agency badge')}</h2>
       </div>
-      <p className="muted">{tr('Cabut lencana travel bila buktinya terbukti palsu atau grupnya gagal berangkat karena pemesanan tidak ada. Keputusan ini permanen.', 'Revoke an agency badge when its proof is shown to be fake or a group failed to depart because nothing was booked. This is permanent.')}</p>
+      <p className="muted">{tr('Gunakan bila bukti travel terbukti palsu atau grupnya gagal berangkat karena pemesanan tidak ada. Keputusan ini permanen.', 'Revoke an agency badge when its proof is shown to be fake or a group failed to depart because nothing was booked. This is permanent.')}</p>
       <form className="dangerzone__form" onSubmit={submit}>
         <label className="field"><span>{tr('Travel', 'Agency')}</span>
           <select id="revoke-ppiu" required value={ppiuId} onChange={(e) => setPpiuId(e.target.value)}>
