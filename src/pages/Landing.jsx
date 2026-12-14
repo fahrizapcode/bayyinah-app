@@ -88,7 +88,7 @@ export default function Landing() {
 
       {/* EMPAT BUKTI */}
       <section className="section section--paper has-ornament" id="empat-bukti">
-        <Rosette className="ornament ornament--peek-bl" />
+        <Ornament className="ornament ornament--peek-bl ornament--spin" />
         <div className="container">
           <div className="sechead sechead--center">
             <h2>{tr('Empat bukti untuk', 'Four proofs for')} <b>{tr('setiap jamaah', 'every pilgrim')}</b></h2>
@@ -180,8 +180,8 @@ export default function Landing() {
 
       {/* CARA KERJA */}
       <section className="section section--paper has-ornament" id="cara-kerja">
-        <Ornament className="ornament ornament--tr" />
-        <Ornament className="ornament ornament--bl" />
+        <Rosette className="ornament ornament--tr" />
+        <Rosette className="ornament ornament--bl" />
         <div className="container">
           <div className="sechead">
             <h2>{tr('Cara kerja', 'How it')} <b>{tr('verifikasi', 'works')}</b></h2>
