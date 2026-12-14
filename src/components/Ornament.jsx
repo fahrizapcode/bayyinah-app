@@ -6,3 +6,14 @@ export default function Ornament({ className = '' }) {
     </svg>
   )
 }
+
+// Bintang dua persegi dengan bunga delapan kelopak, dari aset ornamen yang dipilih tim.
+export function Rosette({ className = '' }) {
+  return (
+    <svg className={className} viewBox="-147.9 -147.9 295.8 295.8" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="11">
+        <rect x="-100" y="-100" width="200" height="200" /><rect x="-100" y="-100" width="200" height="200" transform="rotate(45)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(0)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(45)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(90)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(135)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(180)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(225)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(270)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(315)" />
+      </g>
+    </svg>
+  )
+}
