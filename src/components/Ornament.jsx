@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 // Ornamen bintang delapan (girih), dijiplak dari ilustrasi tim. Warnanya ikut currentColor.
 export default function Ornament({ className = '' }) {
   return (
@@ -6,3 +8,77 @@ export default function Ornament({ className = '' }) {
     </svg>
   )
 }
+
+// Bintang dua persegi dengan bunga delapan kelopak, dari aset ornamen yang dipilih tim.
+export function Rosette({ className = '' }) {
+  return (
+    <svg className={className} viewBox="-147.9 -147.9 295.8 295.8" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="11">
+        <rect x="-100" y="-100" width="200" height="200" /><rect x="-100" y="-100" width="200" height="200" transform="rotate(45)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(0)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(45)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(90)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(135)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(180)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(225)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(270)" /><path d="M0 0 C11.3 -45.9 94.0 -44.2 94.0 0 C94.0 44.2 11.3 45.9 0 0Z" transform="rotate(315)" />
+      </g>
+    </svg>
+  )
+}
+
+// Titik-titik bintang n sudut berpusat di (cx, cy): ujung di jari-jari R, lekuk di jari-jari r
+function starPoints(n, R, r, rot = 0, cx = 0, cy = 0) {
+  const pts = []
+  for (let i = 0; i < 2 * n; i++) {
+    const rad = i % 2 ? r : R
+    const t = (Math.PI * i) / n + rot - Math.PI / 2
+    pts.push(`${(cx + rad * Math.cos(t)).toFixed(2)},${(cy + rad * Math.sin(t)).toFixed(2)}`)
+  }
+  return pts.join(' ')
+}
+
+// Bintang delapan dari dua persegi: lekuknya di R * cos45 / cos22,5
+const octa = (R, cx, cy) => starPoints(8, R, R * 0.7654, Math.PI / 8, cx, cy)
+
+function polygon(n, R, rot = 0) {
+  const pts = []
+  for (let i = 0; i < n; i++) {
+    const t = (2 * Math.PI * i) / n + rot
+    pts.push(`${(R * Math.cos(t)).toFixed(2)},${(R * Math.sin(t)).toFixed(2)}`)
+  }
+  return pts.join(' ')
+}
+
+// Delapan bintang kecil mengelilingi roda bergerigi dengan segi enam di tengah
+const RING_STARS = Array.from({ length: 8 }, (_, k) => {
+  const t = (k * Math.PI) / 4 - Math.PI / 2
+  const cx = 70 * Math.cos(t)
+  const cy = 70 * Math.sin(t)
+  return { outer: octa(28, cx, cy), hole: octa(19, cx, cy), core: starPoints(8, 10, 6.5, 0, cx, cy) }
+})
+const RING_HUB = {
+  gear: starPoints(24, 46, 42.5),
+  hex: polygon(6, 31, Math.PI / 6),
+  hexRing: polygon(6, 19, Math.PI / 6),
+  hexHole: polygon(6, 12, Math.PI / 6),
+}
+
+// Lingkaran bintang, dari aset ornamen yang dipilih tim.
+export function StarRing({ className = '' }) {
+  const id = `starring-${useId().replace(/:/g, '')}`
+  return (
+    <svg className={className} viewBox="-101 -101 202 202" aria-hidden="true" focusable="false">
+      <defs>
+        <mask id={id}>
+          {RING_STARS.map((s, i) => (
+            <g key={i}>
+              <polygon points={s.outer} fill="#fff" />
+              <polygon points={s.hole} fill="#000" />
+              <polygon points={s.core} fill="#fff" />
+            </g>
+          ))}
+          <polygon points={RING_HUB.gear} fill="#fff" />
+          <polygon points={RING_HUB.hex} fill="#000" />
+          <polygon points={RING_HUB.hexRing} fill="#fff" />
+          <polygon points={RING_HUB.hexHole} fill="#000" />
+        </mask>
+      </defs>
+      <rect x="-101" y="-101" width="202" height="202" fill="currentColor" mask={`url(#${id})`} />
+    </svg>
+  )
+}
+

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import Ornament from '../components/Ornament'
+import Ornament, { Rosette, StarRing } from '../components/Ornament'
 import { PillButton, BadgeChip, Disclaimer } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { api, useResource } from '../lib/api'
@@ -87,7 +87,8 @@ export default function Landing() {
       </section>
 
       {/* EMPAT BUKTI */}
-      <section className="section section--paper" id="empat-bukti">
+      <section className="section section--paper has-ornament" id="empat-bukti">
+        <Ornament className="ornament ornament--peek-tr ornament--small" />
         <div className="container">
           <div className="sechead sechead--center">
             <h2>{tr('Empat bukti untuk', 'Four proofs for')} <b>{tr('setiap jamaah', 'every pilgrim')}</b></h2>
@@ -178,9 +179,9 @@ export default function Landing() {
       </section>
 
       {/* CARA KERJA */}
-      <section className="section section--paper" id="cara-kerja">
-        <div className="container has-ornament">
-          <Ornament className="ornament ornament--cara-kerja" />
+      <section className="section section--paper has-ornament" id="cara-kerja">
+        <Rosette className="ornament ornament--top-right" />
+        <div className="container">
           <div className="sechead">
             <h2>{tr('Cara kerja', 'How it')} <b>{tr('verifikasi', 'works')}</b></h2>
             <p>{tr('Bukti yang tidak cocok dikembalikan ke PPIU untuk diperbaiki. Setiap keputusan verifikator tercatat dan bisa dicek keasliannya.', 'Proof that does not match goes back to the agency to fix. Every verifier decision is recorded and can be checked for authenticity.')}</p>
@@ -198,7 +199,8 @@ export default function Landing() {
       </section>
 
       {/* TRAVEL TERVERIFIKASI */}
-      <section className="section">
+      <section className="section has-ornament">
+        <StarRing className="ornament ornament--peek-bl" />
         <div className="container">
           <div className="sechead sechead--split">
             <h2>{tr('Travel dengan', 'Agencies with a')} <b>{tr('lencana terverifikasi', 'verified badge')}</b></h2>
