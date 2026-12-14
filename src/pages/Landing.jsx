@@ -62,7 +62,7 @@ export default function Landing() {
       <section className="hero hero--split">
         {/* Ilustrasi jemaah di kanan; tiga kartu bukti melayang di atasnya */}
         <div className="hero__art">
-          <img className="hero__img" src="/images/hero-pilgrims.webp" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/hero.webp' }} alt="" width="1600" height="1200" fetchpriority="high" />
+          <img className="hero__img" src="/images/hero-pilgrims.webp" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/hero.webp' }} alt="" width="1800" height="1012" fetchpriority="high" />
           <div className="hero__fade" />
           <div className="orbit" aria-hidden="true">
             <svg className="orbit__arc" viewBox="0 0 400 140" preserveAspectRatio="none"><path d="M10 130 Q200 -40 390 130" /></svg>
