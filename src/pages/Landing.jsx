@@ -63,14 +63,6 @@ export default function Landing() {
         <img className="hero__img" src="/images/hero.webp" alt="" width="1672" height="940" fetchpriority="high" />
         <div className="hero__shade" />
         <div className="container hero__in">
-          <div className="trust">
-            <span className="trust__faces">
-              {['SA', 'AF', 'NH', 'DS'].map((x) => <i key={x}>{x}</i>)}
-            </span>
-            <span>
-              <small>{tr('Gratis untuk jamaah dan keluarga', 'Free for pilgrims and family')}</small>
-            </span>
-          </div>
           <h1>
             {tr('Pastikan setoran umrah Anda', 'Make sure your umrah payment')}{' '}
             <em>{tr('sudah jadi tiket, hotel, dan visa', 'has become a ticket, hotel, and visa')}</em>
