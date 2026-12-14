@@ -254,12 +254,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 @media (min-width: 1400px) { .has-ornament { --orn: 378px; } }
 /* Di HP judul memenuhi lebar layar, jadi ornamen tetap kecil */
 @media (max-width: 640px) { .has-ornament { --orn: 120px; } }
-/* Seperempat besar di pojok (Empat bukti kanan atas, Lencana kiri bawah), samar supaya tidak mengganggu teks di atasnya */
-.ornament--peek-bl, .ornament--peek-tr { --orn: 918px; }
-.ornament--peek-bl { left: calc(var(--orn) / -2); bottom: calc(var(--orn) / -2); }
+/* Seperempat besar di pojok (Empat bukti kanan atas, Lencana kiri atas), samar supaya tidak mengganggu teks di atasnya */
+.ornament--peek-tl, .ornament--peek-tr { --orn: 918px; }
+.ornament--peek-tl { left: calc(var(--orn) / -2); top: calc(var(--orn) / -2); }
 .ornament--peek-tr { right: calc(var(--orn) / -2); top: calc(var(--orn) / -2); }
-@media (max-width: 640px) { .ornament--peek-bl, .ornament--peek-tr { --orn: 594px; } }
-/* Bintang Empat bukti 0,9x dari ukuran besar */
+@media (max-width: 640px) { .ornament--peek-tl, .ornament--peek-tr { --orn: 594px; } }
+/* Ornamen Empat bukti 0,9x dari ukuran besar */
 .ornament--peek-tr.ornament--small { --orn: 826px; }
 @media (max-width: 640px) { .ornament--peek-tr.ornament--small { --orn: 535px; } }
 .sechead--split { max-width: none; grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; }
@@ -343,7 +343,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .steps p { font-size: 13.5px; color: var(--muted); }
 
 .ppiugrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.ppiucard { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; text-decoration: none; display: grid; gap: 8px; transition: border-color .15s, box-shadow .15s; }
+.ppiucard { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; text-decoration: none; display: grid; gap: 8px; transition: border-color .15s, box-shadow .15s; }
 .ppiucard:hover { border-color: var(--gold-600); box-shadow: var(--shadow); }
 .ppiucard__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .ppiucard__mono { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--pine-900); color: var(--gold); font-weight: 800; flex: none; }
@@ -399,7 +399,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .legend__item p { font-size: 13px; color: var(--muted); }
 .legend__note { display: flex; gap: 8px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; }
 .legend__note .icon { flex: none; margin-top: 2px; }
-.empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 48px 20px; border: 1px dashed var(--line); border-radius: var(--r-lg); color: var(--muted); }
+.empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 48px 20px; background: #fff; border: 1px dashed var(--line); border-radius: var(--r-lg); color: var(--muted); }
 .empty h3 { color: var(--ink); font-size: 17px; }
 .empty__icon { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--gold-600); margin-bottom: 6px; }
 .empty p { max-width: 30em; font-size: 14px; }

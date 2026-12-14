@@ -88,7 +88,7 @@ export default function Landing() {
 
       {/* EMPAT BUKTI */}
       <section className="section section--paper has-ornament" id="empat-bukti">
-        <Ornament className="ornament ornament--peek-tr ornament--small" />
+        <StarRing className="ornament ornament--peek-tr ornament--small" />
         <div className="container">
           <div className="sechead sechead--center">
             <h2>{tr('Empat bukti untuk', 'Four proofs for')} <b>{tr('setiap jamaah', 'every pilgrim')}</b></h2>
@@ -200,7 +200,7 @@ export default function Landing() {
 
       {/* TRAVEL TERVERIFIKASI */}
       <section className="section has-ornament">
-        <StarRing className="ornament ornament--peek-bl" />
+        <Ornament className="ornament ornament--peek-tl" />
         <div className="container">
           <div className="sechead sechead--split">
             <h2>{tr('Travel dengan', 'Agencies with a')} <b>{tr('lencana terverifikasi', 'verified badge')}</b></h2>
