@@ -244,24 +244,24 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .sechead b, .split h2 b, .cta h2 b, .pagehead h1 b, .regsplit h1 b { font-weight: 800; }
 .sechead p { color: var(--muted); font-size: 16px; }
 .sechead--center { margin-inline: auto; text-align: center; }
-/* Ornamen hiasan di tepi seksi */
+/* Ornamen hiasan di tepi seksi: hijau yang lebih hidup, dibuat samar (12%) */
 .has-ornament { position: relative; overflow: hidden; }
 .has-ornament > .container { position: relative; }
-.ornament { position: absolute; width: var(--orn, 252px); height: var(--orn, 252px); color: var(--pine-700); pointer-events: none; }
+.ornament { position: absolute; width: var(--orn, 252px); height: var(--orn, 252px); color: #2e8062; opacity: 0.12; pointer-events: none; }
 /* Di sisi kanan, agak masuk dari tepi; setengahnya terpotong tepi atas seksi. Samar seperti ornamen lain. */
-.ornament--top-right { top: calc(var(--orn, 252px) / -2); right: clamp(16px, 7vw, 140px); opacity: 0.15; }
+.ornament--top-right { top: calc(var(--orn, 252px) / -2); right: clamp(16px, 7vw, 140px); }
 /* Lebih besar di layar lebar, saat sisi kanan judul seksi masih kosong */
 @media (min-width: 1400px) { .has-ornament { --orn: 378px; } }
 /* Di HP judul memenuhi lebar layar, jadi ornamen tetap kecil */
 @media (max-width: 640px) { .has-ornament { --orn: 120px; } }
-/* Seperempat besar di pojok (Empat bukti kanan atas, Lencana kiri bawah), samar (15%) supaya tidak mengganggu teks di atasnya */
-.ornament--peek-bl, .ornament--peek-tr { --orn: 918px; opacity: 0.15; }
+/* Seperempat besar di pojok (Empat bukti kanan atas, Lencana kiri bawah), samar supaya tidak mengganggu teks di atasnya */
+.ornament--peek-bl, .ornament--peek-tr { --orn: 918px; }
 .ornament--peek-bl { left: calc(var(--orn) / -2); bottom: calc(var(--orn) / -2); }
 .ornament--peek-tr { right: calc(var(--orn) / -2); top: calc(var(--orn) / -2); }
 @media (max-width: 640px) { .ornament--peek-bl, .ornament--peek-tr { --orn: 594px; } }
-/* Berputar pelan; aturan prefers-reduced-motion di atas menghentikannya */
-.ornament--spin { animation: ornament-spin 90s linear infinite; }
-@keyframes ornament-spin { to { transform: rotate(360deg); } }
+/* Bintang Empat bukti 0,9x dari ukuran besar */
+.ornament--peek-tr.ornament--small { --orn: 826px; }
+@media (max-width: 640px) { .ornament--peek-tr.ornament--small { --orn: 535px; } }
 .sechead--split { max-width: none; grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; }
 .sechead--split > div, .sechead--stack > div { display: grid; gap: 16px; justify-items: start; }
 .sechead--stack { gap: 16px; max-width: none; }

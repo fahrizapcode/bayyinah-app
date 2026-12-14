@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon, { PROOF_ICON } from '../components/Icon'
-import { Mandala, Rosette, StarRing } from '../components/Ornament'
+import Ornament, { Rosette, StarRing } from '../components/Ornament'
 import { PillButton, BadgeChip, Disclaimer } from '../components/ui'
 import { useLang } from '../lib/i18n'
 import { api, useResource } from '../lib/api'
@@ -88,7 +88,7 @@ export default function Landing() {
 
       {/* EMPAT BUKTI */}
       <section className="section section--paper has-ornament" id="empat-bukti">
-        <Mandala className="ornament ornament--peek-tr ornament--spin" />
+        <Ornament className="ornament ornament--peek-tr ornament--small" />
         <div className="container">
           <div className="sechead sechead--center">
             <h2>{tr('Empat bukti untuk', 'Four proofs for')} <b>{tr('setiap jamaah', 'every pilgrim')}</b></h2>
@@ -200,7 +200,7 @@ export default function Landing() {
 
       {/* TRAVEL TERVERIFIKASI */}
       <section className="section has-ornament">
-        <StarRing className="ornament ornament--peek-bl ornament--spin" />
+        <StarRing className="ornament ornament--peek-bl" />
         <div className="container">
           <div className="sechead sechead--split">
             <h2>{tr('Travel dengan', 'Agencies with a')} <b>{tr('lencana terverifikasi', 'verified badge')}</b></h2>
