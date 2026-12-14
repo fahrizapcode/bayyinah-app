@@ -455,7 +455,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .signin__caption p { max-width: 24em; font-size: 18px; line-height: 1.45; }
 .signin__main { display: flex; flex-direction: column; padding: 28px clamp(20px, 5vw, 64px); min-width: 0; }
 .signin__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.signin__top a { display: block; }
+.signin__top > a { display: block; }
 .signin__form { width: 100%; max-width: 480px; margin: auto; padding: 40px 0; display: grid; gap: 20px; }
 .signin__form .stack { gap: 18px; }
 .signin__form .field input { height: 50px; }
@@ -674,6 +674,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .deadline b { font-size: 14.5px; }
 .deadline small { font-size: 12.5px; color: var(--muted); }
 .deadline--past { border-color: #f1d7a4; background: #fffaf0; }
+/* Semua jamaah sudah terverifikasi untuk bukti ini */
+.deadline--done { border-color: #bfe3cc; background: var(--ok-bg); }
+.deadline--done > .icon, .deadline--done small:last-child { color: var(--ok); }
+.deadline--done small:last-child { font-weight: 700; }
 
 .formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
 .formgrid__submit { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
@@ -728,6 +732,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .panel.panel--soft { box-shadow: none; }
 .panel .panel, .panel .qitem, .panel .stats4 div { box-shadow: 0 1px 2px rgba(15, 36, 33, 0.06), 0 2px 8px rgba(15, 36, 33, 0.05); }
 .deadline--past { border-color: #f1d7a4; }
+.deadline--done { border-color: #bfe3cc; }
 .qitem.is-on { border-color: var(--pine-900); box-shadow: inset 3px 0 0 var(--gold), var(--shadow-sm); }
 
 /* Dasbor PPIU dan konsol verifikator: elemen sedikit lebih kecil, jarak antarkartu lebih rapat */
@@ -903,7 +908,50 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .bigproof__main .status--lg .icon { width: 14px; height: 14px; }
   .bigproof__detail { grid-column: 1 / -1; font-size: 14.5px; line-height: 1.5; }
   .bigproof__check { grid-column: 2; padding: 7px 12px; font-size: 13.5px; margin-top: 4px; }
-  .deadlines { grid-template-columns: 1fr; }
+  /* Kartu bukti grup 2x2: ikon dan tombol unggah di atas, teks di bawah */
+  .deadlines { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .deadline { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; padding: 12px; }
+  .deadline > .icon { margin-top: 6px; }
+  .deadline div { grid-column: 1 / -1; grid-row: 2; }
+  .deadline b { font-size: 14px; }
+  .deadline .iconbtn { grid-column: 2; grid-row: 1; width: 34px; height: 34px; }
+
+  /* Status jamaah: salam dan ringkasan jadi satu blok gelap selebar layar */
+  .page.page--status { padding-top: 0; }
+  .page.page--status .greet { margin: 0 -20px; padding: 24px 20px 6px; background: var(--pine-900); color: #fff; }
+  .page.page--status .greet--late { background: #5a3604; }
+  .page.page--status .greet p { color: rgba(255, 255, 255, 0.7); font-size: 15px; }
+  .page.page--status .greet h1 { font-size: 28px; }
+  .page.page--status .greet__ppiu { color: #fff; font-size: 14.5px; }
+  .page.page--status .summary { margin: 0 -20px 18px; border-radius: 0 0 24px 24px; padding: 14px 20px 22px; gap: 14px; }
+  .page.page--status .summary__count { display: flex; align-items: baseline; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+  .page.page--status .summary__count b { font-size: 40px; }
+  .page.page--status .summary__count b small { font-size: 20px; }
+  .page.page--status .summary__text h2 { font-size: 19px; }
+  .page.page--status .summary__text p { font-size: 14.5px; }
+  .page.page--status .summary__depart { padding: 12px 14px; }
+  .page.page--status .summary__depart b { font-size: 16px; }
+
+  /* Ringkasan PPIU: tabel grup jadi kartu bertumpuk */
+  .table--groups thead { display: none; }
+  .table--groups, .table--groups tbody { display: block; }
+  .table--groups tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .table--groups tr:last-child { border-bottom: 0; }
+  .table--groups td { display: block; padding: 0; border: 0; font-size: 14px; }
+  .table--groups td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
+  .table--groups td:nth-child(6) { grid-column: 3; grid-row: 1; }
+  .table--groups td:nth-child(6) .iconbtn { width: 36px; height: 36px; }
+  .table--groups td:nth-child(4), .table--groups td:nth-child(5) { grid-column: 1 / -1; }
+  .table--groups td[data-label]::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+  .table--groups .cellprogress { min-width: 0; }
+  .table--groups td[colspan] { grid-column: 1 / -1; }
+
+  /* Panel lencana: QR kecil di samping keterangannya */
+  .badgepanel { padding: 18px; gap: 16px; }
+  .badgepanel__info p { font-size: 14px; }
+  .badgepanel__qr { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+  .badgepanel__qr svg, .badgepanel__qr canvas, .badgepanel__qr img { width: 72px !important; height: 72px !important; }
+  .badgepanel__qr small { font-size: 13px; opacity: .8; }
   .memberrow { grid-template-columns: 1fr auto; }
   .memberrow input:nth-child(2) { grid-column: 1; grid-row: 2; }
   .memberrow .iconbtn { grid-row: span 2; }

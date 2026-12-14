@@ -228,7 +228,7 @@ function StatusView({ data, onChange, editable }) {
 
   return (
     <>
-      <header className="greet">
+      <header className={'greet greet--' + summaryTone}>
         <p>Assalamu'alaikum,</p>
         <h1>{p.name}</h1>
         <div className="greet__meta">
