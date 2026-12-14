@@ -124,7 +124,7 @@ export function useConfirm() {
   return [confirm, req ? <ConfirmDialog {...req} onAnswer={answer} /> : null]
 }
 
-function ConfirmDialog({ title, message, details, note, confirmLabel, danger, onAnswer }) {
+function ConfirmDialog({ title, message, details, extra, note, confirmLabel, danger, onAnswer }) {
   const { tr } = useLang()
   const [closing, close] = useClosing(onAnswer)
   const cancelRef = useRef(null)
@@ -156,6 +156,7 @@ function ConfirmDialog({ title, message, details, note, confirmLabel, danger, on
               {details.map(([k, v]) => <div key={k} className="kv__row"><dt>{k}</dt><dd>{v}</dd></div>)}
             </dl>
           )}
+          {extra}
           {note && <p className="confirm__note"><Icon name="alert" size={15} /> {note}</p>}
           <div className="btnrow confirm__actions">
             <button ref={cancelRef} type="button" className="btn btn--ghost" onClick={() => close(false)}>{tr('Batal', 'Cancel')}</button>
