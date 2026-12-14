@@ -105,16 +105,22 @@ export const membersOf = (db, groupId, opts) =>
 /* ---------- Lencana PPIU ---------- */
 
 const BADGE_NOTE = {
-  verified: { id: 'Semua grup aktif memenuhi batas waktu bukti', en: 'Every active group meets its proof deadlines' },
+  verified: { id: 'Ada grup dengan semua bukti terverifikasi dan tidak ada bukti terlambat', en: 'A group has every proof verified and no proof is overdue' },
   attention: { id: 'Ada bukti yang melewati batas waktu', en: 'Some proof is past its deadline' },
-  new: { id: 'Belum ada grup yang selesai dengan bukti lengkap', en: 'No group has completed a trip with every proof verified yet' },
+  new: { id: 'Belum ada grup dengan semua bukti terverifikasi', en: 'No group has every proof verified yet' },
 }
+
+// Grup yang punya jamaah dan keempat bukti setiap jamaahnya sudah terverifikasi (tanpa menunggu berangkat/pulang)
+const COMPLETE_GROUPS = `SELECT COUNT(*) AS n FROM groups g WHERE g.ppiu_id = ?
+  AND EXISTS (SELECT 1 FROM pilgrims p WHERE p.group_id = g.id)
+  AND NOT EXISTS (SELECT 1 FROM pilgrims p WHERE p.group_id = g.id
+    AND (SELECT COUNT(*) FROM proofs pr WHERE pr.pilgrim_id = p.id AND pr.status = 'verified') < ?)`
 
 // Menghitung ulang lencana dari aturan publik. Lencana "Dicabut" hanya berubah lewat keputusan manual.
 export function recomputeBadge(db, ppiuId) {
   const ppiu = getPpiu(db, ppiuId)
   if (!ppiu || ppiu.badge === 'revoked' || ppiu.status !== 'active') return ppiu?.badge
-  // Tetap dihitung walau tidak ada grup aktif, supaya travel yang grupnya selesai bersih bisa naik
+  // Terlambat dicek di grup yang belum pulang; terverifikasi cukup satu grup dengan bukti lengkap
   const groups = activeGroupsOf(db, ppiuId)
   let late = false
   for (const g of groups) {
@@ -122,7 +128,8 @@ export function recomputeBadge(db, ppiuId) {
       if (PROOF_TYPES.some((t) => effectiveStatus(m.proofs[t], g, t) === 'late')) late = true
     }
   }
-  const next = late ? 'attention' : ppiu.groupsDone > 0 ? 'verified' : 'new'
+  const complete = db.prepare(COMPLETE_GROUPS).get(ppiuId, PROOF_TYPES.length).n
+  const next = late ? 'attention' : complete > 0 ? 'verified' : 'new'
   if (next !== ppiu.badge) setBadge(db, ppiuId, next, BADGE_NOTE[next])
   else db.prepare('UPDATE ppius SET checked_at = ? WHERE id = ?').run(today(), ppiuId)
   return next

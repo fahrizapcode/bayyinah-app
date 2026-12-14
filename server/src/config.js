@@ -33,8 +33,17 @@ export const config = {
 }
 
 // Tanggal lokal server (bukan UTC), supaya pagi hari di WIB tidak terbaca sebagai hari kemarin
+// Semua tanggal dan jam aplikasi mengikuti WIB, bukan zona waktu server (Railway memakai UTC)
+const TZ = env.APP_TIMEZONE || 'Asia/Jakarta'
+function wallClock(d = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d).map((p) => [p.type, p.value]))
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` }
+}
+
 export function localDate(d = new Date()) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return wallClock(d).date
 }
 
 export function today() {
@@ -43,8 +52,7 @@ export function today() {
 
 // Cap waktu "sekarang" pada tanggal hari ini (mengikuti DEMO_TODAY bila diisi)
 export function nowStamp() {
-  const t = new Date()
-  return `${today()}T${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`
+  return `${today()}T${wallClock().time}`
 }
 
 if (!env.JWT_SECRET && env.NODE_ENV === 'production') {

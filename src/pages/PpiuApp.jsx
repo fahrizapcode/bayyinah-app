@@ -7,6 +7,9 @@ import { useStore, effectiveStatus, deadlineOf, daysBetween, departLabel } from 
 import { api, useResource } from '../lib/api'
 import { PROOF_LABEL, PROOF_TYPES, TODAY } from '../lib/data'
 
+// Angka rupiah dengan titik ribuan untuk kolom isian; nilai yang disimpan tetap angka polos
+const withDots = (digits) => (digits ? Number(digits).toLocaleString('id-ID') : '')
+
 // Tanggal hari ini di zona waktu perangkat, untuk batas minimal tanggal berangkat
 const localToday = () => {
   const d = new Date()
@@ -220,7 +223,7 @@ export function GroupNew() {
           <div className="row3">
             <label className="field"><span>{tr('Malam di Makkah', 'Nights in Makkah')}</span><input id="g-n-makkah" type="number" min="1" max="30" required value={form.nMakkah} onChange={set('nMakkah')} /></label>
             <label className="field"><span>{tr('Malam di Madinah', 'Nights in Madinah')}</span><input id="g-n-madinah" type="number" min="1" max="30" required value={form.nMadinah} onChange={set('nMadinah')} /></label>
-            <label className="field"><span>{tr('Harga paket per jamaah (Rp)', 'Package price per pilgrim (IDR)')}</span><input id="g-price" inputMode="numeric" required placeholder="32900000" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value.replace(/\D/g, '') })} /></label>
+            <label className="field"><span>{tr('Harga paket per jamaah (Rp)', 'Package price per pilgrim (IDR)')}</span><input id="g-price" inputMode="numeric" required placeholder="32.900.000" value={withDots(form.price)} onChange={(e) => setForm({ ...form, price: e.target.value.replace(/\D/g, '') })} /></label>
           </div>
           <p className="muted small">{tr('Harga paket dipakai untuk menampilkan setoran jamaah dibanding total yang harus dibayar.', "The package price is used to show each pilgrim's deposits against the total due.")}</p>
         </section>
@@ -558,7 +561,7 @@ function DepositModal({ group, pilgrim, onClose, onDone }) {
           </ul>
         )}
         <div className="row2">
-          <label className="field"><span>{tr('Jumlah (Rp)', 'Amount (IDR)')}</span><input id="dep-amount" inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="5000000" /></label>
+          <label className="field"><span>{tr('Jumlah (Rp)', 'Amount (IDR)')}</span><input id="dep-amount" inputMode="numeric" required value={withDots(amount)} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} placeholder="5.000.000" /></label>
           <label className="field"><span>{tr('Tanggal setor', 'Deposit date')}</span><input id="dep-date" type="date" required max={TODAY} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>
         </div>
         <label className="drop">

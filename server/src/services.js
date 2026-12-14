@@ -60,6 +60,8 @@ export function createGroup(db, ppiuId, input) {
       for (const t of PROOF_TYPES) db.prepare("INSERT INTO proofs (pilgrim_id, type, status) VALUES (?, ?, 'waiting')").run(pid, t)
     })
   })
+  // Grup baru bisa langsung punya bukti terlambat bila tanggal berangkatnya dekat
+  recomputeBadge(db, ppiuId)
   return getGroup(db, id)
 }
 
@@ -85,6 +87,7 @@ export function uploadProof(db, ppiuId, groupId, { type, pilgrimIds, ref, file }
         .run(json.str(ref), at, file?.originalName || null, file?.path || null, contentHash, hash, pid, type)
     }
   })
+  recomputeBadge(db, ppiuId)
   return { updated: pilgrimIds.length, uploadedAt: at }
 }
 
@@ -261,7 +264,7 @@ export function listRegistrations(db) {
   }))
 }
 
-const APPROVED_NOTE = { id: 'Pendaftaran disetujui, belum ada grup yang selesai berangkat', en: 'Registration approved, no group has completed a trip yet' }
+const APPROVED_NOTE = { id: 'Pendaftaran disetujui, belum ada grup dengan semua bukti terverifikasi', en: 'Registration approved, no group has every proof verified yet' }
 
 // Verifikator menyetujui atau menolak pendaftaran setelah mencocokkan nomor izin ke daftar resmi
 export function reviewRegistration(db, ppiuId, approve) {
