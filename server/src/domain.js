@@ -27,6 +27,14 @@ export function effectiveStatus(proof, group, type) {
 export const BADGE_CODE = { new: 1, verified: 2, attention: 3, revoked: 4 }
 export const ppiuChainId = (license) => keccak256(toUtf8Bytes(license))
 
+// Membandingkan lencana di aplikasi dengan yang tersimpan di kontrak.
+// 'pending': perubahan terakhir belum dikirim lewat setBadge; 'mismatch': beda tanpa ada yang menunggu.
+export function compareChainBadge(appBadge, onchainCode, pendingCount) {
+  if (pendingCount > 0) return 'pending'
+  return onchainCode === BADGE_CODE[appBadge] ? 'match' : 'mismatch'
+}
+export const BADGE_BY_CODE = Object.fromEntries(Object.entries(BADGE_CODE).map(([k, v]) => [v, k]))
+
 /* ---------- Pembacaan & bentuk data untuk API ---------- */
 
 export function groupFromRow(r) {
