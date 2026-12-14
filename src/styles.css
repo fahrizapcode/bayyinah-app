@@ -254,9 +254,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 /* Ukuran 1,5x hanya kalau margin kiri cukup lebar; di layar lebih sempit teks langkah ada di dekat sudut */
 @media (min-width: 1400px) { .has-ornament { --orn: 252px; } }
 @media (max-width: 640px) { .has-ornament { --orn: 120px; } }
-/* Hampir utuh di pojok kiri bawah, hanya sekitar 15% yang terpotong tepi kiri dan bawah.
-   Kartu bukti yang putih menutupi bagian yang kena konten. */
-.ornament--peek-bl { --orn: 680px; left: calc(var(--orn) * -0.15); bottom: calc(var(--orn) * -0.15); }
+/* Seperempat besar di pojok kiri bawah, samar (15%) supaya tidak mengganggu teks di atasnya */
+.ornament--peek-bl { --orn: 680px; left: calc(var(--orn) / -2); bottom: calc(var(--orn) / -2); opacity: 0.15; }
 @media (max-width: 640px) { .ornament--peek-bl { --orn: 440px; } }
 /* Berputar pelan; aturan prefers-reduced-motion di atas menghentikannya */
 .ornament--spin { animation: ornament-spin 90s linear infinite; }
