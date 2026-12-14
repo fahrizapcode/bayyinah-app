@@ -952,10 +952,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .table--groups thead { display: none; }
   .table--groups, .table--groups tbody { display: block; }
   /* HP: tiap grup hanya nama, lalu kode · maskapai · jumlah bukti; detail lain ada di halaman grup */
-  .table--groups tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .table--groups tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .app .table--groups td { padding: 0; } /* sejajar dengan judul panel */
   .table--groups td:nth-child(2), .table--groups td:nth-child(3), .table--groups td:nth-child(4), .table--groups td:nth-child(5) { display: none; }
   .table--groups .groupproof { display: inline; }
-  .table--groups tr:last-child { border-bottom: 0; }
   .table--groups td { display: block; padding: 0; border: 0; font-size: 14px; }
   .table--groups td:nth-child(1) { grid-column: 1; grid-row: 1; align-self: center; }
   .table--groups td:nth-child(6) { grid-column: 2; grid-row: 1; }
@@ -975,6 +975,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .authcard { padding: 8px 0 0; background: none; border: 0; box-shadow: none; border-radius: 0; }
   /* Daftar travel di HP: tanpa kotak form, supaya isian tidak terjepit padding ganda */
   .regsplit .formcard { padding: 0; box-shadow: none; border: 0; border-radius: 0; background: none; }
+  /* Buat grup di HP: judul lebih kecil, bagian form tanpa kartu, dipisah garis */
+  .app .appage__head h1 { font-size: 20px; }
+  .app .formgrid { gap: 24px; }
+  .app .formgrid > .panel { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .app .formgrid > .panel + .panel { border-top: 1px solid var(--line); padding-top: 22px; }
   .kv { grid-template-columns: 92px 1fr; gap: 8px 12px; font-size: 13.5px; }
   .modal { place-items: end stretch; padding: 0; }
   .modal__box, .modal__box--wide, .modal__box--confirm { max-width: none; max-height: 88svh; border-radius: var(--r-lg) var(--r-lg) 0 0; animation-name: sheet-in; padding-bottom: env(safe-area-inset-bottom); }

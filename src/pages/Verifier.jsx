@@ -21,7 +21,7 @@ export default function Verifier() {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [logTab, setLogTab] = useState('trail') // 'trail' | 'batch'
+  const [logTab, setLogTab] = useState('batch') // 'trail' | 'batch'; batch on-chain dibuka lebih dulu
   const [confirm, confirmDialog] = useConfirm()
 
   const queue = queueRes.data || []
