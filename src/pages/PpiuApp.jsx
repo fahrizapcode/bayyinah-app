@@ -82,13 +82,8 @@ function DashboardBody({ ppiu: me, groups: gs }) {
         <div><span>{tr('Jamaah aktif', 'Active pilgrims')}</span><b>{sum.people}</b><small>{active.length} {tr('grup', 'groups')}</small></div>
         <div><span>{tr('Bukti terverifikasi', 'Proofs verified')}</span><b>{sum.total ? Math.round((sum.verified / sum.total) * 100) : 0}%</b><small>{sum.verified} / {sum.total}</small></div>
         <div><span>{tr('Sedang dicek', 'Being checked')}</span><b>{sum.checking}</b><small>{tr('hasil ≤ 48 jam', 'result ≤ 48 hrs')}</small></div>
-        <div className={sum.late ? 'kpi--bad' : sum.soon ? 'kpi--warn' : ''}><span>{tr('Bukti belum masuk', 'Proofs not in yet')}</span>
-          {/* Dua angka terpisah, bukan "x / y", supaya tidak terbaca sebagai progres */}
-          <div className="kpi-pair">
-            <div><b>{sum.late}</b><small>{tr('terlambat', 'overdue')}</small></div>
-            <div><b>{sum.soon}</b><small>{tr('batas ≤ 14 hari', 'due ≤ 14 days')}</small></div>
-          </div>
-        </div>
+        <div className={sum.late ? 'kpi--bad' : ''}><span>{tr('Bukti terlambat', 'Overdue proofs')}</span><b>{sum.late}</b>
+          <small>{sum.late ? tr('lewat batas waktu', 'past the deadline') : tr('semua sesuai jadwal', 'all on schedule')}</small></div>
       </div>
 
       <section className="panel">
