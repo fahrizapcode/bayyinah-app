@@ -126,7 +126,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .status--late { background: var(--warn-bg); color: var(--warn); }
 .status--rejected { background: var(--bad-bg); color: var(--bad); }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-.badge--verified { background: var(--gold-100); color: #8a5e05; box-shadow: inset 0 0 0 1px #edd393; }
+.badge--verified { background: var(--ok-bg); color: var(--ok); box-shadow: inset 0 0 0 1px #bfe3cf; }
 .badge--attention { background: var(--warn-bg); color: var(--warn); }
 .badge--revoked { background: var(--bad-bg); color: var(--bad); }
 .badge--new { background: var(--wait-bg); color: var(--wait); }
