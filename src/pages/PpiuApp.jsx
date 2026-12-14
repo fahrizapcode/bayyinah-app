@@ -93,6 +93,22 @@ function DashboardBody({ ppiu: me, groups: gs }) {
         <div className="panel__head">
           <h2>{tr('Grup keberangkatan', 'Departure groups')}</h2>
         </div>
+        {gs.length === 0 ? (
+          <div className="groupsempty">
+            <svg className="groupsempty__art" viewBox="0 0 160 112" aria-hidden="true">
+              <rect x="22" y="22" width="116" height="80" rx="12" fill="#eef1ef" />
+              <rect x="22" y="22" width="116" height="22" rx="12" fill="#dde3df" />
+              <rect x="22" y="34" width="116" height="10" fill="#dde3df" />
+              <rect x="46" y="12" width="8" height="20" rx="4" fill="#c4ccc7" />
+              <rect x="106" y="12" width="8" height="20" rx="4" fill="#c4ccc7" />
+              {[0, 1, 2, 3].map((c) => [0, 1].map((r) => <rect key={c + '-' + r} x={38 + c * 22} y={56 + r * 20} width="14" height="10" rx="3" fill="#dde3df" />))}
+              <path d="M96 74l26-9a5 5 0 0 1 3 9l-9 4-6 13-5 1 2-11-9 3-3 4-4 1 1-7-4-4 4-1 4 2z" fill="#b5beb8" />
+            </svg>
+            <h3>{tr('Belum ada grup keberangkatan', 'No departure groups yet')}</h3>
+            <p>{tr('Buat grup pertama, lalu unggah bukti tiket, hotel, dan visa jamaah sebelum batas waktunya.', 'Create the first group, then upload ticket, hotel, and visa proof before the deadlines.')}</p>
+            <Link to="/mitra/grup/baru" className="btn btn--primary"><Icon name="plus" size={16} />{tr('Buat grup pertama', 'Create the first group')}</Link>
+          </div>
+        ) : (
         <div className="tablewrap">
           <table className="table table--groups">
             <thead>
@@ -106,9 +122,6 @@ function DashboardBody({ ppiu: me, groups: gs }) {
               </tr>
             </thead>
             <tbody>
-              {gs.length === 0 && (
-                <tr><td colSpan={6} className="muted">{tr('Belum ada grup.', 'No groups yet.')} <Link to="/mitra/grup/baru">{tr('Buat grup pertama', 'Create the first group')}</Link></td></tr>
-              )}
               {gs.map((g) => {
                 const s = groupStats(g, g.members)
                 return (
@@ -136,6 +149,7 @@ function DashboardBody({ ppiu: me, groups: gs }) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </>
   )

@@ -17,6 +17,25 @@ function NavLinks({ tr }) {
   )
 }
 
+// Tombol pojok kanan halaman publik: "Masuk" bila belum login,
+// atau profil PPIU/verifikator yang membawa kembali ke dasbornya bila sesi masih aktif
+function AccountLink({ className = '', onClick }) {
+  const { tr } = useLang()
+  const { session } = useStore()
+  const user = session.staff?.user
+  if (!user) return <Link to="/masuk" className={'nav__login ' + className} onClick={onClick}>{tr('Masuk', 'Sign in')}</Link>
+  const ppiu = user.role === 'ppiu'
+  const name = user.displayName || user.email || ''
+  const initials = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
+  const label = ppiu ? tr('Dasbor PPIU', 'Agency dashboard') : tr('Konsol verifikator', 'Verifier console')
+  return (
+    <Link to={ppiu ? '/mitra' : '/verifikator'} className={'nav__login nav__profile ' + className} onClick={onClick} title={name} aria-label={`${label} · ${name}`}>
+      <span className="nav__avatar" aria-hidden="true">{initials}</span>
+      <span>{label}</span>
+    </Link>
+  )
+}
+
 // Menu HP: panel samping dari kanan dengan latar gelap; tutup lewat Esc, klik latar, atau pindah halaman
 function NavDrawer({ onClose }) {
   const { tr } = useLang()
@@ -45,7 +64,7 @@ function NavDrawer({ onClose }) {
         </nav>
         <div className="drawer__foot">
           <LangToggle />
-          <Link to="/masuk" className="nav__login drawer__login" onClick={() => close()}>{tr('Masuk', 'Sign in')}</Link>
+          <AccountLink className="drawer__login" onClick={() => close()} />
         </div>
       </div>
     </div>,
@@ -68,7 +87,7 @@ export function Navbar({ dark }) {
         </nav>
         <div className="nav__right">
           <LangToggle dark={dark} />
-          <Link to="/masuk" className="nav__login">{tr('Masuk', 'Sign in')}</Link>
+          <AccountLink />
           <button className="iconbtn nav__burger" onClick={() => setOpen(true)} aria-label="Menu" aria-expanded={open}>
             <Icon name="menu" />
           </button>

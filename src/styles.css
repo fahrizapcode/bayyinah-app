@@ -181,6 +181,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .nav__right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .nav__login { text-decoration: none; font-weight: 700; font-size: 14px; height: 40px; padding: 0 20px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--pine-900); color: #fff; }
 .nav--dark .nav__login { background: rgba(255, 255, 255, 0.12); }
+.nav__profile { gap: 8px; padding: 0 16px 0 5px; }
+.nav__avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-100); color: var(--pine-900); font-size: 12px; font-weight: 800; letter-spacing: 0.02em; flex: none; }
 .nav__burger { display: none; }
 .langtoggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .langtoggle button { border: 0; background: none; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--muted); }
@@ -386,6 +388,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .empty h3 { color: var(--ink); font-size: 17px; }
 .empty__icon { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--gold-600); margin-bottom: 6px; }
 .empty p { max-width: 30em; font-size: 14px; }
+.groupsempty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 36px 16px 28px; color: var(--muted); }
+.groupsempty__art { width: 150px; height: auto; margin-bottom: 6px; }
+.groupsempty h3 { color: var(--ink); font-size: 17px; margin: 0; }
+.groupsempty p { max-width: 30em; font-size: 14px; margin: 0 0 8px; }
 
 /* Lencana PPIU */
 /* Putih dengan garis abu untuk semua status; warna status cukup dari chip lencananya */
