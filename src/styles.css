@@ -375,7 +375,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .dirrow__meta { display: grid; justify-items: end; gap: 4px; }
 .dirrow__meta small { color: var(--muted); font-size: 12px; }
 .dirrow__go { color: var(--muted); flex: none; }
-.legend { background: var(--paper); border-radius: var(--r-lg); padding: 22px; display: grid; gap: 14px; position: sticky; top: 90px; }
+.legend { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; display: grid; gap: 14px; position: sticky; top: 90px; }
 .legend h3 { font-size: 16px; }
 .legend__item { display: grid; gap: 6px; justify-items: start; }
 .legend__item p { font-size: 13px; color: var(--muted); }
@@ -387,10 +387,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .empty p { max-width: 30em; font-size: 14px; }
 
 /* Lencana PPIU */
-.badgehero { display: flex; justify-content: space-between; gap: 24px; padding: 28px; border-radius: var(--r-lg); background: var(--paper); margin-bottom: 18px; border: 1px solid var(--line); }
-.badgehero--verified { background: linear-gradient(135deg, #fff, var(--gold-100)); border-color: #efd99f; }
-.badgehero--revoked { background: linear-gradient(135deg, #fff, var(--bad-bg)); border-color: #f1c3bd; }
-.badgehero--attention { background: linear-gradient(135deg, #fff, var(--warn-bg)); border-color: #f1d7a4; }
+/* Putih dengan garis abu untuk semua status; warna status cukup dari chip lencananya */
+.badgehero { display: flex; justify-content: space-between; gap: 24px; padding: 28px; border-radius: var(--r-lg); background: #fff; margin-bottom: 18px; border: 1px solid var(--line); }
 .badgehero__main { display: flex; gap: 20px; align-items: flex-start; min-width: 0; }
 .badgehero__main > .backbtn { margin-right: -4px; } /* sebaris judul: tingginya sama dengan baris h1 */
 .badgehero h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
@@ -876,6 +874,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .app__foot { margin: 0 0 0 auto; display: flex; align-items: center; }
 }
 @media (max-width: 640px) {
+  .statcard { left: 14px; bottom: 14px; padding: 12px 16px; border-radius: 14px; }
+  .statcard b { font-size: 26px; }
+  .statcard span { font-size: 12px; }
+  .cta { padding: 26px 22px; border-radius: 22px; gap: 22px; }
+  .cta h2 { font-size: 24px; }
+  .cta p { font-size: 14px; margin-top: 8px; }
   .hero { padding-top: 104px; }
   .finder { margin-top: 40px; padding: 16px; }
   .finder__row { flex-direction: column; align-items: stretch; }
@@ -888,9 +892,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .footer__base { flex-direction: column; gap: 6px; margin-top: 28px; }
   .row2, .row3, .pickpeople__list { grid-template-columns: 1fr; }
   .badgehero, .badgepanel { flex-direction: column; }
-  /* HP: tombol kembali dan inisial sebaris, nama travel di bawahnya */
-  .badgehero__main { flex-wrap: wrap; align-items: center; gap: 14px; }
-  .badgehero__title { flex-basis: 100%; }
+  /* HP: tombol kembali sendiri di atas; inisial sebaris dengan nama dan izin; status dan aturan selebar kartu */
+  .badgehero { padding: 22px; }
+  .badgehero__main { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: center; }
+  .badgehero__main > .backbtn { grid-column: 1 / -1; justify-self: start; margin: 0 0 16px; }
+  .badgehero__main > .ppiucard__mono--lg { grid-row: span 2; width: 56px; height: 56px; border-radius: 16px; font-size: 20px; }
+  .badgehero__title { display: contents; }
+  .badgehero__title h1 { grid-column: 2; align-self: end; }
+  .badgehero__title > p:not(.badgehero__rule) { grid-column: 2; align-self: start; }
+  .badgehero__status, .badgehero__rule { grid-column: 1 / -1; }
+  .badgehero__rule { margin-top: 10px; }
   .badgehero__qr, .badgepanel__qr { justify-items: start; }
   .dirrow { flex-wrap: wrap; }
   .dirrow__meta { justify-items: start; width: 100%; padding-left: 60px; }
