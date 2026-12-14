@@ -241,15 +241,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 
 /* ---------- Hero terbelah: teks kiri, ilustrasi jemaah kanan ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.hero--split { background: var(--pine-950); flex-direction: column; justify-content: center; align-items: stretch; padding: 110px 0 56px; }
+.hero--split { background: radial-gradient(circle at 70% 20%, #1d4a3f 0%, var(--pine-950) 62%); flex-direction: column; justify-content: center; align-items: stretch; padding: 110px 0 56px; }
 .hero--split .hero__in { align-items: flex-start; text-align: left; }
 .hero__bottom { position: relative; width: 100%; }
 .hero--split h1 { max-width: 11.5em; font-weight: 600; }
-.hero--split .hero__lead { margin: 18px 0 30px; max-width: 27em; }
+.hero--split .hero__lead { margin: 18px 0 30px; max-width: 30em; }
 .hero__pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(231, 181, 74, 0.14); color: var(--gold); font-size: 12.5px; font-weight: 700; margin-bottom: 20px; }
-.hero__art { position: absolute; top: 0; right: 0; bottom: 0; width: 62%; }
-.hero--split .hero__img { object-position: 62% 60%; }
-.hero__fade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--pine-950) 0%, rgba(10, 24, 21, 0.7) 14%, rgba(10, 24, 21, 0) 36%), linear-gradient(0deg, rgba(10, 24, 21, 0.85) 0%, rgba(10, 24, 21, 0) 28%), linear-gradient(180deg, rgba(10, 24, 21, 0.6) 0%, rgba(10, 24, 21, 0) 22%); }
+.hero__art { position: absolute; top: 0; right: 0; bottom: 0; width: 60%; }
+.hero--split .hero__img { object-position: center 40%; }
+.hero__fade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--pine-950) 0%, rgba(10, 24, 21, 0.75) 22%, rgba(10, 24, 21, 0) 55%), linear-gradient(0deg, rgba(10, 24, 21, 0.85) 0%, rgba(10, 24, 21, 0) 28%), linear-gradient(180deg, rgba(10, 24, 21, 0.6) 0%, rgba(10, 24, 21, 0) 22%); }
 .herocard { width: 100%; max-width: 540px; display: grid; gap: 14px; justify-items: start; padding: 22px; border-radius: var(--r-lg); background: #fbf3df; color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
 .herocard .finder { margin: 0; max-width: none; box-shadow: none; padding: 16px; border-radius: var(--r-md); }
 .herocard__chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -958,8 +958,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
   .hero--split { padding: 92px 0 28px; min-height: 0; }
   .hero--split { justify-content: flex-start; }
   .hero--split .hero__lead { margin-bottom: 0; }
-  .hero__art { position: relative; order: 2; width: 100%; height: 360px; margin: 14px 0 -36px; }
-  .hero--split .hero__img { object-position: 68% 40%; }
+  .hero__art { position: relative; order: 2; width: 100%; height: 330px; margin: 14px 0 -70px; }
   .hero__bottom { order: 3; }
   .hero__fade { background: linear-gradient(180deg, var(--pine-950) 0%, rgba(10, 24, 21, 0) 30%), linear-gradient(0deg, var(--pine-950) 0%, rgba(10, 24, 21, 0) 40%); }
   .orbit { left: 16%; width: 68%; top: 8%; height: 120px; }
